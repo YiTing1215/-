@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💧 水資源大富翁</title>
+<style>
+/* ===== RESET ===== */
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;
+  background:linear-gradient(160deg,#002060 0%,#0058b0 35%,#0096d4 70%,#00c8e8 100%);
+  min-height:100vh;color:#1a1a2e;overflow-x:hidden;}
+
+/* ===== CANVAS OVERLAY ===== */
+#fx-canvas{position:fixed;inset:0;pointer-events:none;z-index:500;}
+
+/* ===== BUBBLES ===== */
+.bubble{position:fixed;border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(circle at 35% 35%,rgba(255,255,255,0.45),rgba(144,224,239,0.1));
+  border:1.5px solid rgba(144,224,239,0.35);
+  animation:bubbleRise linear infinite;}
+@keyframes bubbleRise{
+  0%{transform:translateY(110vh) scale(0) translateX(0);opacity:0;}
+  5%{opacity:1;}
+  50%{transform:translateY(50vh) scale(1) translateX(18px);}
+  95%{opacity:0.7;}
+  100%{transform:translateY(-80px) scale(0.9) translateX(-12px);opacity:0;}}
+
+/* Floating fish decoration */
+.bg-fish{position:fixed;font-size:1.8rem;pointer-events:none;z-index:0;
+  animation:bgFishSwim linear infinite;opacity:0.18;}
+@keyframes bgFishSwim{
+  0%  {transform:translateX(-120px) translateY(0);}
+  48% {transform:translateX(110vw)  translateY(-40px);}
+  49% {transform:translateX(110vw)  translateY(-40px) scaleX(-1);}
+  98% {transform:translateX(-120px) translateY(0)     scaleX(-1);}
+  100%{transform:translateX(-120px) translateY(0);}
+}
+
+/* ===== FLASH OVERLAY ===== */
+#flash{position:fixed;inset:0;pointer-events:none;z-index:400;opacity:0;transition:opacity 0.15s;}
+#flash.crisis{background:rgba(220,53,53,0.28);}
+#flash.know{background:rgba(0,200,120,0.22);}
+#flash.buy{background:rgba(0,119,190,0.20);}
+#flash.show{opacity:1;}
+
+/* ===== FLOATING TEXT ===== */
+.float-txt{position:fixed;font-size:1.4rem;font-weight:900;pointer-events:none;z-index:600;
+  animation:floatUp 1.4s forwards ease-out;}
+@keyframes floatUp{0%{transform:translateY(0) scale(1);opacity:1;}100%{transform:translateY(-90px) scale(1.3);opacity:0;}}
+
+/* ===== SETUP ===== */
+
+.setup-card{background:rgba(255,255,255,0.97);border-radius:28px;padding:34px 38px;
+  max-width:480px;width:100%;
+  box-shadow:0 8px 0 rgba(0,60,160,0.4),0 20px 60px rgba(0,40,120,0.35);
+  text-align:center;border:3px solid rgba(255,255,255,0.8);}
+.game-title{font-size:3.6rem;font-weight:900;color:#0077be;margin-bottom:5px;letter-spacing:-0.5px;display:none;}
+.game-subtitle{color:#666;margin-bottom:24px;font-size:1.2rem;}
+.setup-label{font-weight:800;color:#0056a3;margin:13px 0 7px;display:block;text-align:left;font-size:1.15rem;}
+.player-count-btns{display:flex;gap:10px;justify-content:center;margin-bottom:4px;}
+.count-btn{width:58px;height:58px;border-radius:50%;border:3px solid #cce4f7;background:white;
+  font-size:1.4rem;font-weight:800;color:#0077be;cursor:pointer;transition:all 0.2s;
+  box-shadow:0 4px 0 rgba(0,80,180,0.2);}
+.count-btn.active{background:linear-gradient(135deg,#0077be,#00b4d8);color:white;border-color:#0077be;
+  transform:translateY(-3px);box-shadow:0 7px 0 rgba(0,60,140,0.3),0 10px 20px rgba(0,119,190,0.3);}
+.count-btn:hover:not(.active){background:#e8f4f8;border-color:#0077be;transform:translateY(-2px);}
+.player-inputs{display:flex;flex-direction:column;gap:9px;margin-bottom:18px;}
+.player-input-row{display:flex;align-items:center;gap:10px;}
+.player-input-emoji{font-size:1.5rem;width:32px;text-align:center;}
+.player-input{flex:1;padding:10px 14px;border:2.5px solid #ddd;border-radius:14px;font-size:1.08rem;
+  transition:border-color 0.2s,box-shadow 0.2s;font-family:inherit;}
+.player-input:focus{outline:none;border-color:#0077be;background:#f0f8ff;
+  box-shadow:0 0 0 3px rgba(0,119,190,0.15);}
+.setup-btns{display:flex;gap:10px;margin-top:4px;}
+.start-btn{flex:1;padding:16px;
+  background:linear-gradient(135deg,#ff6b00,#ff9800,#ffb700);
+  color:white;border:none;border-radius:16px;font-size:1.28rem;font-weight:900;cursor:pointer;
+  transition:transform 0.2s,box-shadow 0.2s;
+  box-shadow:0 6px 0 rgba(180,60,0,0.4),0 10px 24px rgba(255,107,0,0.35);
+  font-family:inherit;letter-spacing:0.5px;}
+.start-btn:hover{transform:translateY(-3px);
+  box-shadow:0 9px 0 rgba(180,60,0,0.35),0 16px 30px rgba(255,107,0,0.4);}
+.rules-btn{padding:14px 18px;background:rgba(0,119,190,0.1);color:#0077be;
+  border:2.5px solid #0077be;border-radius:14px;font-size:1rem;font-weight:700;
+  cursor:pointer;transition:all 0.2s;font-family:inherit;white-space:nowrap;
+  box-shadow:0 4px 0 rgba(0,80,160,0.15);}
+.rules-btn:hover{background:rgba(0,119,190,0.18);transform:translateY(-2px);}
+
+/* ===== GAME SCREEN ===== */
+#game-screen{display:none;flex-direction:column;min-height:100vh;padding:8px;position:relative;z-index:1;}
+.game-header{display:flex;align-items:center;justify-content:space-between;
+  color:white;padding:5px 8px;margin-bottom:4px;}
+.game-header-title{font-size:1.4rem;font-weight:900;
+  text-shadow:0 2px 8px rgba(0,0,0,0.4);
+  background:rgba(255,255,255,0.15);border-radius:20px;padding:6px 16px;
+  border:1.5px solid rgba(255,255,255,0.3);}
+.header-controls{display:flex;gap:6px;align-items:center;}
+.ctrl-btn{background:rgba(255,255,255,0.2);border:1.5px solid rgba(255,255,255,0.5);
+  color:white;border-radius:22px;padding:9px 18px;font-size:1.08rem;cursor:pointer;
+  transition:all 0.2s;font-family:inherit;font-weight:800;
+  box-shadow:0 3px 0 rgba(0,0,0,0.15);}
+.ctrl-btn:hover{background:rgba(255,255,255,0.35);transform:translateY(-2px);}
+.ctrl-btn.off{background:rgba(0,0,0,0.2);opacity:0.65;}
+.game-layout{display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap;padding:2px 0;}
+
+/* ===== BOARD ===== */
+#board{display:grid;grid-template-columns:repeat(7,148px);grid-template-rows:repeat(7,148px);
+  gap:5px;
+  background:linear-gradient(145deg,#0a3878 0%,#0d60b8 40%,#0a8cd4 80%,#0aace8 100%);
+  border:5px solid #1256a8;border-radius:24px;
+  box-shadow:0 20px 60px rgba(0,20,80,0.55),inset 0 0 50px rgba(0,80,200,0.2),
+    0 0 0 2px rgba(255,255,255,0.25);
+  flex-shrink:0;padding:5px;position:relative;}
+
+/* ===== CELLS ===== */
+.cell{background:linear-gradient(160deg,#ffffff 0%,#eef6ff 100%);
+  border-radius:16px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:3px 2px;font-size:0.68rem;
+  text-align:center;cursor:pointer;
+  transition:transform 0.15s,box-shadow 0.15s;
+  position:relative;overflow:hidden;user-select:none;
+  box-shadow:0 5px 0 rgba(0,50,130,0.35),0 8px 16px rgba(0,0,0,0.2);
+  border:2px solid rgba(255,255,255,0.95);}
+.cell:hover{transform:translateY(-5px) scale(1.05);
+  box-shadow:0 9px 0 rgba(0,50,130,0.3),0 16px 28px rgba(0,0,0,0.28);
+  filter:none;z-index:5;}
+.cell-corner{
+  background:linear-gradient(160deg,#fffde7,#fff9c4) !important;
+  border:2.5px solid #ffc107 !important;
+  box-shadow:0 5px 0 rgba(150,90,0,0.3),0 8px 16px rgba(0,0,0,0.2) !important;}
+.cell-color-bar{position:absolute;top:0;left:0;right:0;height:14px;border-radius:14px 14px 0 0;}
+.cell-emoji{font-size:2.4rem;margin-top:16px;}
+.cell-name{font-size:1.4rem;font-weight:800;line-height:1.28;margin-top:2px;color:#1a3a5c;white-space:pre-line;}
+.cell-price{font-size:0.95rem;color:#555;margin-top:1px;font-weight:700;}
+.cell-players{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;
+  position:absolute;bottom:4px;left:0;right:0;}
+.cell-token{display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;border-radius:50%;font-size:0.9rem;
+  border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.5);}
+.cell-owned-bar{position:absolute;bottom:0;left:0;right:0;height:6px;border-radius:0 0 14px 14px;}
+.cell-active-pulse{animation:cellPulse 0.75s infinite alternate;}
+@keyframes cellPulse{
+  from{transform:translateY(0) scale(1);
+    box-shadow:0 5px 0 rgba(0,50,130,0.35),0 8px 16px rgba(0,0,0,0.2);}
+  to{transform:translateY(-6px) scale(1.07);
+    box-shadow:0 11px 0 rgba(0,50,130,0.28),0 18px 30px rgba(0,0,0,0.3);}}
+
+/* Cell role badge */
+.cell-role{font-size:0.75rem;color:#444;background:rgba(0,80,180,0.1);
+  border-radius:6px;padding:1px 5px;margin-top:2px;text-align:center;
+  line-height:1.3;max-width:94%;white-space:nowrap;overflow:hidden;
+  font-weight:700;}
+
+/* ===== CENTER ===== */
+.cell-center{grid-row:2/7;grid-column:2/7;
+  background:linear-gradient(145deg,#084a8a 0%,#0d72be 35%,#0aa0d8 65%,#10c8e8 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:18px;padding:12px;text-align:center;cursor:default;
+  overflow:hidden;position:relative;border:none;}
+.cell-center:hover{filter:none;transform:none;}
+.center-logo{font-size:4.2rem;margin-bottom:4px;
+  filter:drop-shadow(0 3px 8px rgba(0,0,0,0.35));position:relative;z-index:2;}
+.center-title{font-size:2.4rem;font-weight:900;color:white;line-height:1.2;
+  text-shadow:0 2px 10px rgba(0,0,0,0.45);position:relative;z-index:2;}
+.center-round{font-size:1.75rem;font-weight:800;color:rgba(255,255,255,0.95);margin:8px 0;
+  text-shadow:0 1px 5px rgba(0,0,0,0.3);position:relative;z-index:2;}
+.center-scores{font-size:1.45rem;line-height:2.1;color:white;
+  background:rgba(0,0,0,0.28);border-radius:14px;padding:9px 16px;margin-top:4px;
+  text-shadow:0 1px 4px rgba(0,0,0,0.4);position:relative;z-index:2;
+  border:1px solid rgba(255,255,255,0.15);}
+/* Center ocean decorations */
+.ctr-fish{position:absolute;font-size:2rem;animation:ctrFishSwim linear infinite;
+  pointer-events:none;z-index:1;opacity:0.55;}
+@keyframes ctrFishSwim{
+  0%  {left:-60px;transform:scaleX(1) translateY(0);}
+  48% {left:calc(100% + 60px);transform:scaleX(1) translateY(-10px);}
+  50% {left:calc(100% + 60px);transform:scaleX(-1) translateY(-10px);}
+  98% {left:-60px;transform:scaleX(-1) translateY(0);}
+  100%{left:-60px;transform:scaleX(1) translateY(0);}
+}
+.ctr-bubble{position:absolute;width:10px;height:10px;border-radius:50%;
+  background:rgba(255,255,255,0.22);border:1.5px solid rgba(255,255,255,0.5);
+  animation:ctrBubUp ease-in infinite;pointer-events:none;z-index:1;}
+@keyframes ctrBubUp{
+  0%{opacity:0;transform:translateX(0) scale(0);}
+  10%{opacity:1;transform:translateX(0) scale(1);}
+  90%{opacity:0.5;transform:translateX(12px) scale(0.8);}
+  100%{bottom:100% !important;opacity:0;}}
+.ctr-deco{position:absolute;font-size:1.5rem;pointer-events:none;z-index:1;opacity:0.35;}
+
+/* ===== PANEL ===== */
+#panel{background:rgba(255,255,255,0.97);border-radius:20px;padding:14px;
+  width:360px;min-width:300px;
+  box-shadow:0 8px 0 rgba(0,60,160,0.25),0 16px 40px rgba(0,0,0,0.2);
+  flex-shrink:0;border:2px solid rgba(255,255,255,0.9);}
+.panel-section{margin-bottom:12px;}
+.panel-title{font-size:1.35rem;font-weight:900;color:#0077be;margin-bottom:8px;
+  padding-bottom:5px;border-bottom:3px solid #e3f2fd;
+  display:flex;align-items:center;gap:6px;}
+.player-cards{display:flex;flex-direction:column;gap:7px;}
+.player-card{border:2.5px solid #eee;border-radius:14px;padding:9px 12px;
+  transition:all 0.25s;position:relative;background:white;border-left-width:6px !important;
+  box-shadow:0 3px 0 rgba(0,0,0,0.08);}
+.player-card.active{border-color:var(--pc);background:var(--pb);
+  box-shadow:0 5px 0 rgba(0,0,0,0.12),0 6px 16px rgba(0,119,190,0.15);
+  transform:translateY(-1px);}
+.player-card.bankrupt{opacity:0.35;}
+.p-r1{display:flex;align-items:center;gap:10px;}
+.p-emoji{font-size:1.2rem;}
+.p-name{font-size:1.28rem;font-weight:800;}
+.p-money{font-size:1.32rem;font-weight:900;color:#0056a3;}
+.p-props{font-size:1.0rem;color:#666;margin-top:3px;min-height:14px;}
+.p-status{font-size:0.78rem;color:#e65100;font-weight:800;}
+.active-badge{position:absolute;top:-6px;right:-5px;
+  background:linear-gradient(135deg,#ff6b00,#ffb700);color:white;
+  font-size:0.7rem;padding:3px 9px;border-radius:10px;font-weight:900;
+  box-shadow:0 2px 8px rgba(255,107,0,0.4);}
+
+/* ===== DICE ===== */
+.dice-area{text-align:center;}
+.dice-row{display:flex;justify-content:center;gap:12px;margin:5px 0 10px;}
+.die{width:72px;height:72px;
+  background:linear-gradient(145deg,#ffffff,#f0f8ff);
+  border:none;border-radius:16px;
+  display:flex;align-items:center;justify-content:center;font-size:2.8rem;
+  box-shadow:0 6px 0 #aac8e0,0 10px 20px rgba(0,80,160,0.2);
+  transition:transform 0.1s;}
+.die.rolling{animation:dieShake 0.07s infinite;}
+@keyframes dieShake{0%,100%{transform:rotate(0);}33%{transform:rotate(-14deg) scale(0.92);}66%{transform:rotate(14deg) scale(1.08);}}
+.roll-btn{width:100%;padding:15px;
+  background:linear-gradient(135deg,#ff6b00,#ff9800,#ffb700);
+  border:none;border-radius:14px;font-size:1.48rem;font-weight:900;cursor:pointer;color:white;
+  box-shadow:0 6px 0 rgba(180,60,0,0.4),0 10px 24px rgba(255,107,0,0.3);
+  transition:transform 0.15s,box-shadow 0.15s;font-family:inherit;letter-spacing:0.5px;}
+.roll-btn:hover:not(:disabled){transform:translateY(-3px);
+  box-shadow:0 9px 0 rgba(180,60,0,0.35),0 14px 30px rgba(255,107,0,0.4);}
+.roll-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+/* ===== LOG ===== */
+.action-log{border:2px solid #e3f2fd;border-radius:12px;height:165px;overflow-y:auto;
+  padding:8px 10px;font-size:1.05rem;line-height:1.6;background:#f8f9fb;}
+.log-entry{padding:2px 0;color:#444;}
+.log-sep{color:#0077be;font-weight:700;padding-top:5px;}
+.action-log::-webkit-scrollbar{width:5px;}
+.action-log::-webkit-scrollbar-track{background:#f0f0f0;border-radius:3px;}
+.action-log::-webkit-scrollbar-thumb{background:#b0c8dc;border-radius:3px;}
+
+/* ===== PLAYER AVATAR ===== */
+.player-avatar-badge{width:46px;height:46px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:1.65rem;
+  box-shadow:0 4px 0 rgba(0,0,0,0.2),0 6px 14px rgba(0,0,0,0.2);
+  border:3px solid white;}
+.p-avatar{width:54px;height:54px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:1.85rem;
+  box-shadow:0 4px 0 rgba(0,0,0,0.2),0 6px 14px rgba(0,0,0,0.15);
+  border:3px solid white;}
+
+/* ===== MODALS ===== */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,20,60,0.68);
+  backdrop-filter:blur(6px);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:white;border-radius:24px;padding:34px 34px 26px;max-width:460px;width:95%;
+  text-align:center;
+  box-shadow:0 8px 0 rgba(0,50,130,0.3),0 24px 64px rgba(0,0,0,0.35);
+  animation:popIn 0.28s cubic-bezier(0.34,1.56,0.64,1);
+  border:3px solid rgba(255,255,255,0.8);}
+@keyframes popIn{from{transform:scale(0.62);opacity:0;}to{transform:scale(1);opacity:1;}}
+.m-emoji{font-size:3.8rem;margin-bottom:10px;}
+.m-title{font-size:2.0rem;font-weight:900;color:#1a1a2e;margin-bottom:10px;}
+.m-desc{font-size:1.5rem;color:#555;margin-bottom:14px;line-height:1.65;white-space:pre-line;}
+.m-fact{background:linear-gradient(135deg,#e3f2fd,#e8f5e9);border-radius:14px;
+  padding:15px 18px;font-size:1.2rem;color:#0a3d62;margin-bottom:16px;
+  line-height:1.65;text-align:left;border-left:4px solid #0077be;}
+.m-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.btn-buy{padding:12px 26px;background:linear-gradient(135deg,#0077be,#00b4d8);color:white;
+  border:none;border-radius:12px;font-size:1.1rem;font-weight:900;cursor:pointer;
+  font-family:inherit;box-shadow:0 4px 0 rgba(0,60,130,0.35),0 6px 14px rgba(0,119,190,0.3);
+  transition:transform 0.15s;}
+.btn-buy:hover{transform:translateY(-2px);}
+.btn-skip{padding:12px 24px;background:#f0f0f0;color:#666;border:none;border-radius:12px;
+  font-size:1.1rem;font-weight:700;cursor:pointer;font-family:inherit;
+  box-shadow:0 3px 0 rgba(0,0,0,0.12);transition:all 0.15s;}
+.btn-skip:hover{background:#e0e0e0;transform:translateY(-1px);}
+.btn-ok{padding:12px 32px;background:linear-gradient(135deg,#0077be,#00b4d8);color:white;
+  border:none;border-radius:12px;font-size:1.12rem;font-weight:900;cursor:pointer;
+  font-family:inherit;box-shadow:0 4px 0 rgba(0,60,130,0.35),0 6px 14px rgba(0,119,190,0.3);
+  transition:transform 0.15s;}
+.btn-ok:hover{transform:translateY(-2px);}
+.btn-warn{padding:12px 24px;background:linear-gradient(135deg,#ff5722,#ff7043);color:white;
+  border:none;border-radius:12px;font-size:1.05rem;font-weight:800;cursor:pointer;
+  font-family:inherit;box-shadow:0 4px 0 rgba(180,40,0,0.3);transition:transform 0.15s;}
+.btn-warn:hover{transform:translateY(-2px);}
+
+/* ===== RULES MODAL ===== */
+.rules-modal-inner{max-width:680px;width:97%;max-height:88vh;overflow-y:auto;text-align:left;}
+.rules-modal-inner::-webkit-scrollbar{width:5px;}
+.rules-modal-inner::-webkit-scrollbar-thumb{background:#b0c8dc;border-radius:3px;}
+.rules-header{text-align:center;margin-bottom:16px;}
+.rules-header .m-emoji{font-size:2.4rem;}
+.rules-header .m-title{font-size:1.6rem;}
+.rules-section{margin-bottom:14px;}
+.rules-section h3{font-size:1.15rem;font-weight:900;color:#0077be;margin-bottom:8px;
+  padding-bottom:5px;border-bottom:2px solid #e3f2fd;}
+.rules-grid{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:1.0rem;line-height:1.7;}
+.rules-grid span:first-child{font-size:1.3rem;}
+.rules-steps{font-size:1.05rem;line-height:1.9;color:#333;}
+.rules-steps li{margin-left:16px;padding-left:4px;}
+.color-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.chip{display:flex;align-items:center;gap:6px;background:#f5f5f5;border-radius:20px;
+  padding:6px 14px;font-size:0.95rem;font-weight:700;
+  box-shadow:0 2px 0 rgba(0,0,0,0.08);}
+.chip-dot{width:13px;height:13px;border-radius:50%;flex-shrink:0;}
+.rules-tip{background:linear-gradient(135deg,#fff9c4,#fffde7);border-radius:12px;
+  padding:14px 18px;font-size:1.0rem;line-height:1.7;border-left:4px solid #ffc107;color:#5d4037;}
+
+/* ===== WIN ===== */
+#win-screen{display:none;position:fixed;inset:0;background:rgba(0,30,80,0.88);
+  backdrop-filter:blur(8px);z-index:300;align-items:center;justify-content:center;}
+.win-card{background:white;border-radius:28px;padding:40px 36px;text-align:center;
+  max-width:440px;width:92%;animation:popIn 0.45s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 10px 0 rgba(0,50,130,0.3),0 24px 60px rgba(0,0,0,0.4);}
+.win-trophy{font-size:4.2rem;margin-bottom:6px;animation:bounce 1s infinite alternate;}
+@keyframes bounce{from{transform:translateY(0);}to{transform:translateY(-14px);}}
+.win-title{font-size:1.85rem;font-weight:900;color:#0077be;margin-bottom:5px;}
+.win-winner{font-size:1.28rem;font-weight:800;color:#ff6b00;margin-bottom:16px;}
+.win-scores{text-align:left;background:#f0f8ff;border-radius:14px;
+  padding:12px 16px;font-size:0.86rem;line-height:2;margin-bottom:18px;}
+.restart-btn{padding:14px 34px;background:linear-gradient(135deg,#ff6b00,#ff9800);color:white;
+  border:none;border-radius:16px;font-size:1rem;font-weight:900;cursor:pointer;
+  font-family:inherit;box-shadow:0 6px 0 rgba(180,60,0,0.35),0 10px 24px rgba(255,107,0,0.3);
+  transition:transform 0.15s;}
+.restart-btn:hover{transform:translateY(-3px);}
+
+/* ===== QUIZ ===== */
+.quiz-badge-title{background:linear-gradient(135deg,#6A1B9A,#AB47BC);color:white;
+  border-radius:22px;padding:8px 24px;font-size:1.1rem;font-weight:900;
+  margin-bottom:12px;display:inline-block;letter-spacing:0.5px;
+  box-shadow:0 3px 0 rgba(80,0,120,0.3);}
+.quiz-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px;}
+.quiz-opt{padding:15px 9px;border:2.5px solid #ddd;border-radius:14px;
+  background:white;font-size:1.05rem;font-weight:700;cursor:pointer;
+  transition:all 0.18s;font-family:inherit;text-align:center;line-height:1.45;color:#333;
+  box-shadow:0 3px 0 rgba(0,0,0,0.1);}
+.quiz-opt:hover:not(:disabled){border-color:#7B1FA2;background:#F3E5F5;
+  transform:translateY(-3px);box-shadow:0 6px 0 rgba(80,0,120,0.2);}
+.quiz-opt.correct{background:#E8F5E9 !important;border-color:#43a047 !important;color:#2E7D32 !important;}
+.quiz-opt.wrong{background:#FFEBEE !important;border-color:#e53935 !important;color:#C62828 !important;}
+.quiz-result{border-radius:14px;padding:14px 18px;font-size:1.1rem;font-weight:700;
+  line-height:1.65;margin-top:6px;}
+.quiz-result.correct-r{background:#E8F5E9;color:#2E7D32;border:2.5px solid #43a047;}
+.quiz-result.wrong-r{background:#FFEBEE;color:#C62828;border:2.5px solid #e53935;}
+
+/* ===== WIKI ===== */
+.wiki-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+.wiki-card{border:2px solid #ddd;border-radius:14px;overflow:hidden;font-size:0.78rem;
+  box-shadow:0 3px 0 rgba(0,0,0,0.08);}
+.wiki-card-title{padding:10px 13px;font-weight:900;font-size:1.05rem;color:white;display:flex;align-items:center;gap:5px;}
+.wiki-card-title.dark{color:#333;}
+.wiki-card-body{padding:11px 13px;line-height:2.0;color:#333;font-size:0.96rem;}
+.wiki-funcs{display:flex;flex-direction:column;gap:7px;margin-top:8px;}
+.wiki-func{display:flex;align-items:flex-start;gap:10px;font-size:1.0rem;line-height:1.7;
+  background:#f8f9fb;border-radius:10px;padding:9px 12px;}
+.wf-icon{font-size:1.15rem;flex-shrink:0;margin-top:1px;}
+.wiki-facility{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:0.96rem;line-height:1.8;}
+.wiki-facility span:first-child{font-size:1rem;}
+.wiki-tip{background:linear-gradient(135deg,#e3f2fd,#e1f5fe);border-radius:12px;
+  padding:13px 17px;font-size:1.0rem;line-height:1.7;border-left:4px solid #4FC3F7;color:#0a3d62;}
+
+/* ===== SETUP COVER ===== */
+
+/* Full-screen cover layout */
+#setup-screen{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  min-height:100vh;padding:0;position:relative;z-index:1;overflow:hidden;}
+
+/* Layered ocean backdrop */
+#setup-screen::before{content:'';position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 15% 20%, rgba(0,200,140,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 60% at 85% 15%, rgba(0,150,255,0.15) 0%, transparent 60%),
+    linear-gradient(180deg,#001840 0%,#003080 22%,#0058c8 52%,#0096e0 78%,#00c8f8 100%);}
+
+/* Animated wave footer */
+.cover-waves{position:fixed;bottom:0;left:0;right:0;height:110px;z-index:0;overflow:hidden;pointer-events:none;}
+.cover-wave{position:absolute;bottom:0;width:220%;height:90px;border-radius:45% 45% 0 0;
+  animation:waveMove linear infinite;}
+.cw1{background:rgba(0,200,255,0.22);animation-duration:7s;}
+.cw2{background:rgba(0,220,255,0.16);animation-duration:10s;animation-delay:-3s;bottom:12px;}
+.cw3{background:rgba(100,240,255,0.10);animation-duration:14s;animation-delay:-6s;bottom:22px;}
+@keyframes waveMove{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+
+/* Confetti/sparkle elements */
+.cover-spark{position:fixed;pointer-events:none;z-index:1;font-size:1.6rem;
+  animation:sparkFall linear infinite;opacity:0.65;}
+@keyframes sparkFall{
+  0%{transform:translateY(-60px) rotate(0deg) scale(0);opacity:0;}
+  8%{opacity:0.7;transform:translateY(0) scale(1);}
+  90%{opacity:0.4;}
+  100%{transform:translateY(102vh) rotate(540deg) scale(0.6);opacity:0;}}
+
+/* Cover title area */
+.cover-hero{width:100%;max-width:780px;text-align:center;padding:32px 24px 0;
+  position:relative;z-index:2;}
+.cover-project-tag{display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,0.18);border:1.5px solid rgba(255,255,255,0.45);
+  border-radius:24px;padding:7px 22px;color:white;font-size:1.05rem;font-weight:700;
+  letter-spacing:1px;margin-bottom:14px;backdrop-filter:blur(4px);}
+.cover-title-main{font-size:6.6rem;font-weight:900;line-height:1;display:block;
+  color:#ffe600;
+  -webkit-text-stroke:5px #003800;
+  paint-order:stroke fill;
+  text-shadow:0 8px 0 rgba(0,50,0,0.55),6px 6px 0 rgba(0,70,0,0.3);
+  filter:drop-shadow(0 4px 16px rgba(0,0,0,0.35));
+  letter-spacing:3px;margin-bottom:6px;}
+.cover-title-sub{font-size:2.0rem;font-weight:900;color:white;
+  text-shadow:0 2px 10px rgba(0,0,0,0.5);letter-spacing:2px;margin-bottom:20px;
+  display:flex;align-items:center;justify-content:center;gap:10px;}
+.cover-title-sub::before,.cover-title-sub::after{content:'❋';font-size:1rem;opacity:0.7;}
+
+/* Mascot row */
+.cover-mascot{display:flex;align-items:flex-end;justify-content:center;
+  gap:16px;margin-bottom:22px;position:relative;z-index:2;}
+.mascot-side{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.mascot-em{animation:mascotFloat 3s ease-in-out infinite alternate;
+  filter:drop-shadow(0 6px 14px rgba(0,0,0,0.35));display:block;}
+.mascot-em-lg{font-size:6rem;}
+.mascot-em-md{font-size:4.2rem;animation-delay:0.5s;}
+.mascot-em-sm{font-size:2.4rem;animation-delay:1s;}
+@keyframes mascotFloat{
+  from{transform:translateY(0) rotate(-4deg) scale(1);}
+  to{transform:translateY(-16px) rotate(4deg) scale(1.05);}}
+.mascot-label{background:rgba(255,255,255,0.9);border-radius:16px;padding:4px 12px;
+  font-size:0.8rem;font-weight:800;color:#0056a3;box-shadow:0 3px 0 rgba(0,50,130,0.2);}
+
+/* Feature badges row */
+.cover-badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+  margin-bottom:16px;position:relative;z-index:2;}
+.cover-badge{background:rgba(255,255,255,0.18);border:1.5px solid rgba(255,255,255,0.4);
+  border-radius:22px;padding:7px 16px;color:white;font-size:0.95rem;font-weight:800;
+  display:flex;align-items:center;gap:6px;backdrop-filter:blur(4px);
+  box-shadow:0 3px 0 rgba(0,0,0,0.15);
+  transition:transform 0.15s,background 0.15s;}
+.cover-badge:hover{background:rgba(255,255,255,0.28);transform:translateY(-2px);}
+
+/* Setup card — glass style */
+.setup-card{background:rgba(255,255,255,0.97);border-radius:26px;padding:26px 30px 24px;
+  max-width:500px;width:calc(100% - 32px);
+  box-shadow:0 8px 0 rgba(0,60,160,0.35),0 20px 50px rgba(0,40,120,0.3),
+    0 0 0 2px rgba(255,255,255,0.7);
+  text-align:center;position:relative;z-index:2;margin-bottom:90px;}
+.setup-label{font-weight:900;color:#0056a3;margin:13px 0 7px;display:block;
+  text-align:left;font-size:1.15rem;}
+.player-count-btns{display:flex;gap:10px;justify-content:center;margin-bottom:4px;}
+.count-btn{width:58px;height:58px;border-radius:50%;border:3px solid #cce4f7;background:white;
+  font-size:1.4rem;font-weight:800;color:#0077be;cursor:pointer;transition:all 0.2s;
+  box-shadow:0 4px 0 rgba(0,80,180,0.2);}
+.count-btn.active{background:linear-gradient(135deg,#0077be,#00b4d8);color:white;
+  border-color:#0077be;transform:translateY(-3px);
+  box-shadow:0 7px 0 rgba(0,60,140,0.3),0 10px 20px rgba(0,119,190,0.3);}
+.count-btn:hover:not(.active){background:#e8f4f8;border-color:#0077be;transform:translateY(-2px);}
+.player-inputs{display:flex;flex-direction:column;gap:9px;margin-bottom:18px;}
+.player-input-row{display:flex;align-items:center;gap:10px;}
+.player-input-emoji{font-size:1.5rem;width:32px;text-align:center;}
+.player-input{flex:1;padding:10px 14px;border:2.5px solid #ddd;border-radius:14px;
+  font-size:1.08rem;transition:border-color 0.2s,box-shadow 0.2s;font-family:inherit;}
+.player-input:focus{outline:none;border-color:#0077be;background:#f0f8ff;
+  box-shadow:0 0 0 3px rgba(0,119,190,0.15);}
+.setup-btns{display:flex;gap:10px;margin-top:4px;}
+.start-btn{flex:1;padding:16px;
+  background:linear-gradient(135deg,#ff6b00,#ff9800,#ffb700);
+  color:white;border:none;border-radius:16px;font-size:1.28rem;font-weight:900;cursor:pointer;
+  transition:transform 0.2s,box-shadow 0.2s;
+  box-shadow:0 6px 0 rgba(180,60,0,0.4),0 10px 24px rgba(255,107,0,0.35);
+  font-family:inherit;letter-spacing:0.5px;}
+.start-btn:hover{transform:translateY(-3px);
+  box-shadow:0 9px 0 rgba(180,60,0,0.35),0 16px 30px rgba(255,107,0,0.4);}
+.rules-btn{padding:14px 18px;background:rgba(0,119,190,0.1);color:#0077be;
+  border:2.5px solid #0077be;border-radius:14px;font-size:1rem;font-weight:700;
+  cursor:pointer;transition:all 0.2s;font-family:inherit;white-space:nowrap;
+  box-shadow:0 4px 0 rgba(0,80,160,0.15);}
+.rules-btn:hover{background:rgba(0,119,190,0.18);transform:translateY(-2px);}
+
+/* stats inside setup card */
+.setup-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  background:linear-gradient(135deg,#e3f0fb,#d4eaf7);
+  border-radius:16px;padding:12px 6px;margin-bottom:14px;
+  border:2px solid #b3ddf5;box-shadow:0 3px 0 rgba(0,60,160,0.08);}
+.stat-item{text-align:center;padding:3px 0;}
+.stat-icon{font-size:1.5rem;line-height:1;margin-bottom:2px;}
+.stat-num{font-size:1.35rem;font-weight:900;color:#0052a3;line-height:1.1;}
+.stat-num span{font-size:0.7rem;font-weight:800;color:#0077be;}
+.stat-label{font-size:0.7rem;color:#444;margin-top:2px;font-weight:700;line-height:1.3;}
+.setup-divider{border:none;border-top:2px dashed #b3ddf5;margin:12px 0;}
+
+/* RESPONSIVE */
+@media(max-width:680px){
+  #board{grid-template-columns:repeat(7,48px);grid-template-rows:repeat(7,48px);}
+  .cell-emoji{font-size:0.88rem;margin-top:5px;}
+  .cell-name{font-size:0.4rem;}
+  .cell-price{font-size:0.37rem;}
+  #panel{width:100%;}
+  .game-layout{flex-direction:column;align-items:center;}
+}
+</style>
+</head>
+<body>
+
+<!-- Canvas for confetti/burst effects -->
+<canvas id="fx-canvas"></canvas>
+<!-- Flash overlay -->
+<div id="flash"></div>
+<!-- Background fish decorations -->
+<div class="bg-fish" style="top:15%;animation-duration:22s;animation-delay:0s;">🐟</div>
+<div class="bg-fish" style="top:55%;animation-duration:28s;animation-delay:8s;">🐠</div>
+<div class="bg-fish" style="top:78%;animation-duration:18s;animation-delay:14s;font-size:1.2rem;">🐡</div>
+<div class="bg-fish" style="top:35%;animation-duration:35s;animation-delay:4s;font-size:2.4rem;opacity:0.1;">🐬</div>
+
+<!-- ===== SETUP ===== -->
+<div id="setup-screen">
+
+  <!-- ── 海浪底部 ── -->
+  <div class="cover-waves">
+    <div class="cover-wave cw1"></div>
+    <div class="cover-wave cw2"></div>
+    <div class="cover-wave cw3"></div>
+  </div>
+
+  <!-- ── 彩帶裝飾 ── -->
+  <div class="cover-spark" style="left:5%;animation-duration:8s;animation-delay:0s">🎊</div>
+  <div class="cover-spark" style="left:18%;animation-duration:11s;animation-delay:2s">⭐</div>
+  <div class="cover-spark" style="left:32%;animation-duration:14s;animation-delay:5s">💦</div>
+  <div class="cover-spark" style="left:52%;animation-duration:9s;animation-delay:1s">🌟</div>
+  <div class="cover-spark" style="left:68%;animation-duration:13s;animation-delay:4s">🎉</div>
+  <div class="cover-spark" style="left:82%;animation-duration:10s;animation-delay:7s">💧</div>
+  <div class="cover-spark" style="left:92%;animation-duration:12s;animation-delay:3s">✨</div>
+
+  <!-- ── 主標題區 ── -->
+  <div class="cover-hero">
+    <div class="cover-project-tag">🏛️ 114-115年度 · 臺南海水淡化廠暨南區水資源推廣計畫</div>
+    <span class="cover-title-main">水資源大富翁</span>
+    <div class="cover-title-sub">守護珍貴的水，從遊戲開始！</div>
+  </div>
+
+  <!-- ── 吉祥物列 ── -->
+  <div class="cover-mascot">
+    <div class="mascot-side">
+      <span class="mascot-em mascot-em-sm" style="animation-delay:0.3s">🏔️</span>
+      <span class="mascot-em mascot-em-md" style="animation-delay:0.8s">🌊</span>
+      <div class="mascot-label">傳統水源</div>
+    </div>
+    <div class="mascot-side" style="position:relative;">
+      <svg viewBox="0 0 240 315" xmlns="http://www.w3.org/2000/svg" width="190" height="245" style="filter:drop-shadow(0 14px 28px rgba(0,0,0,0.38));display:block;">
+  <!-- shadow -->
+  <ellipse cx="120" cy="308" rx="65" ry="11" fill="rgba(0,0,0,0.18)"/>
+  <!-- body -->
+  <path d="M120,28 C162,28 202,80 202,152 C202,208 167,268 120,270 C73,268 38,208 38,152 C38,80 78,28 120,28 Z" fill="#29B6F6"/>
+  <!-- top curl -->
+  <path d="M120,28 C128,8 158,0 172,17 C184,34 164,52 146,41 C133,34 126,27 120,28 Z" fill="#29B6F6"/>
+  <!-- right-side shading -->
+  <path d="M120,28 C162,28 202,80 202,152 C202,208 167,268 120,270 C155,245 188,200 188,148 C186,82 152,32 120,28 Z" fill="#0096c7" opacity="0.22"/>
+  <!-- highlight 1 -->
+  <ellipse cx="86" cy="108" rx="21" ry="34" fill="white" opacity="0.52" transform="rotate(-28 86 108)"/>
+  <!-- highlight 2 -->
+  <ellipse cx="102" cy="84" rx="10" ry="17" fill="white" opacity="0.38" transform="rotate(-28 102 84)"/>
+  <!-- left eye white -->
+  <circle cx="93" cy="170" r="22" fill="white"/>
+  <!-- right eye white -->
+  <circle cx="147" cy="170" r="22" fill="white"/>
+  <!-- left pupil -->
+  <circle cx="95" cy="172" r="15" fill="#111"/>
+  <!-- right pupil -->
+  <circle cx="149" cy="172" r="15" fill="#111"/>
+  <!-- eye highlights -->
+  <circle cx="100" cy="164" r="6" fill="white"/>
+  <circle cx="154" cy="164" r="6" fill="white"/>
+  <!-- cheeks -->
+  <ellipse cx="68" cy="192" rx="18" ry="12" fill="#FF6B6B" opacity="0.55"/>
+  <ellipse cx="172" cy="192" rx="18" ry="12" fill="#FF6B6B" opacity="0.55"/>
+  <!-- mouth -->
+  <path d="M100,200 Q120,216 140,200" stroke="#444" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <!-- bow tie left wing -->
+  <polygon points="86,226 112,234 86,248" fill="white"/>
+  <!-- bow tie right wing -->
+  <polygon points="154,226 128,234 154,248" fill="white"/>
+  <!-- bow tie knot -->
+  <ellipse cx="120" cy="234" rx="9" ry="8" fill="white"/>
+  <!-- left arm -->
+  <path d="M42,158 Q20,144 14,118" stroke="#29B6F6" stroke-width="20" fill="none" stroke-linecap="round"/>
+  <!-- left hand -->
+  <circle cx="13" cy="116" r="13" fill="#1ea8dc"/>
+  <!-- right arm -->
+  <path d="M198,158 Q220,144 226,124" stroke="#29B6F6" stroke-width="20" fill="none" stroke-linecap="round"/>
+  <!-- right hand -->
+  <circle cx="227" cy="122" r="13" fill="#1ea8dc"/>
+  <!-- left leg -->
+  <path d="M96,267 Q88,288 82,302" stroke="#29B6F6" stroke-width="20" fill="none" stroke-linecap="round"/>
+  <!-- left foot -->
+  <ellipse cx="80" cy="304" rx="16" ry="10" fill="#1ea8dc"/>
+  <!-- right leg -->
+  <path d="M144,267 Q152,288 158,302" stroke="#29B6F6" stroke-width="20" fill="none" stroke-linecap="round"/>
+  <!-- right foot -->
+  <ellipse cx="160" cy="304" rx="16" ry="10" fill="#1ea8dc"/>
+  <!-- flag stick (in left hand) -->
+  <line x1="13" y1="116" x2="13" y2="42" stroke="#ccc" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- flag -->
+  <polygon points="13,42 62,58 13,74" fill="#F44336"/>
+  <!-- flag shine -->
+  <polygon points="13,42 62,58 13,55" fill="#EF9A9A" opacity="0.45"/>
+</svg>
+      <div class="mascot-label" style="margin-top:6px;">守護珍貴的水 💧</div>
+    </div>
+    <div class="mascot-side">
+      <span class="mascot-em mascot-em-sm" style="animation-delay:0.9s">♻️</span>
+      <span class="mascot-em mascot-em-md" style="animation-delay:0.4s">🌿</span>
+      <div class="mascot-label">科技造水</div>
+    </div>
+  </div>
+
+  <!-- ── 特色徽章 ── -->
+  <div class="cover-badges">
+    <div class="cover-badge">🎲 大富翁買賣地產</div>
+    <div class="cover-badge">🧠 水資源知識問答</div>
+    <div class="cover-badge">🌏 互動水資源百科</div>
+    <div class="cover-badge">🎵 音效旁白特效</div>
+  </div>
+
+  <!-- ── 設定卡片 ── -->
+  <div class="setup-card">
+    <!-- 水資源數據 -->
+    <div class="setup-stats">
+      <div class="stat-item">
+        <div class="stat-icon">🌧️</div>
+        <div class="stat-num">2,500<span>mm</span></div>
+        <div class="stat-label">台灣年均<br>降雨量</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon">🌊</div>
+        <div class="stat-num">13<span>萬噸/日</span></div>
+        <div class="stat-label">台南海水<br>淡化廠產量</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon">🌾</div>
+        <div class="stat-num">70<span>%</span></div>
+        <div class="stat-label">農業用水<br>占比</div>
+      </div>
+    </div>
+    <hr class="setup-divider">
+    <label class="setup-label">👥 玩家人數</label>
+    <div class="player-count-btns">
+      <button class="count-btn active" data-count="2">2</button>
+      <button class="count-btn" data-count="3">3</button>
+      <button class="count-btn" data-count="4">4</button>
+    </div>
+    <label class="setup-label">✏️ 玩家名稱</label>
+    <div class="player-inputs" id="player-inputs"></div>
+    <div class="setup-btns">
+      <button class="rules-btn" onclick="openModal('mod-rules')">📖 遊戲說明</button>
+      <button class="start-btn" onclick="startGame()">🚀 開始遊戲！</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="game-screen">
+  <div class="game-header">
+    <div class="game-header-title">💧 水資源大富翁</div>
+    <div class="header-controls">
+      <button class="ctrl-btn" id="btn-rules" onclick="openModal('mod-rules')" title="遊戲說明">📖 說明</button>
+      <button class="ctrl-btn" onclick="openModal('mod-wiki')" title="水資源百科館" style="background:rgba(0,180,216,0.35)">🌏 百科</button>
+      <button class="ctrl-btn" id="btn-music" onclick="toggleMusic()" title="背景音樂">🎵 音樂</button>
+      <button class="ctrl-btn" id="btn-narr" onclick="toggleNarr()" title="旁白">📣 旁白</button>
+    </div>
+  </div>
+  <div class="game-layout">
+    <div id="board"></div>
+    <div id="panel">
+      <div class="panel-section">
+        <div class="panel-title">👥 玩家資訊</div>
+        <div class="player-cards" id="player-cards"></div>
+      </div>
+      <div class="panel-section dice-area">
+        <div class="panel-title">🎲 擲骰子</div>
+        <div class="dice-row"><div class="die" id="die1">⚀</div><div class="die" id="die2">⚀</div></div>
+        <button class="roll-btn" id="roll-btn" onclick="handleRoll()">🎲 擲骰子！</button>
+      </div>
+      <div class="panel-section">
+        <div class="panel-title">📜 遊戲記錄</div>
+        <div class="action-log" id="action-log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: 遊戲說明 -->
+<div class="modal-overlay" id="mod-rules">
+  <div class="modal rules-modal-inner">
+    <div class="rules-header">
+      <div class="m-emoji">💧</div>
+      <div class="m-title">水資源大富翁 — 遊戲說明</div>
+    </div>
+    <div class="rules-section">
+      <h3>🎯 遊戲目標</h3>
+      <p class="rules-steps">成為最富有的「水資源守護者」！在 <b>20 回合</b>內透過購買地產、收取租金，累積最多<b>💧水元</b>獲勝。若讓所有對手破產，也可提前獲勝！</p>
+    </div>
+    <div class="rules-section">
+      <h3>🎮 遊戲流程</h3>
+      <ol class="rules-steps">
+        <li>每位玩家從「🚀出發」格開始，擁有 <b>1500 水元</b></li>
+        <li>輪流點擊「🎲擲骰子」，按點數順時針前進</li>
+        <li>依停下的格子類型執行對應動作</li>
+        <li>20 回合後水元最多者獲勝！</li>
+      </ol>
+    </div>
+    <div class="rules-section">
+      <h3>📋 格子說明</h3>
+      <div class="rules-grid">
+        <span>🚀</span><span><b>出發</b>：每次經過或停下獲得 200 水元</span>
+        <span>🏘️</span><span><b>地產</b>：可購買；停在他人地產需繳租金</span>
+        <span>💡</span><span><b>水知識卡</b>：先進行知識問答（答對+80水元），再抽卡獲得獎勵！</span>
+        <span>⚠️</span><span><b>水危機卡</b>：抽卡面對水危機，有懲罰效果</span>
+        <span>💰</span><span><b>繳水費</b>：立即繳納固定水費</span>
+        <span>🔒</span><span><b>乾旱危機區</b>：被困住，等待或付費才能脫困</span>
+        <span>👮</span><span><b>前往乾旱區</b>：直接送往乾旱危機區</span>
+        <span>🏖️</span><span><b>免費水源站</b>：安全停留，免費休息</span>
+      </div>
+    </div>
+    <div class="rules-section">
+      <h3>🏠 地產策略</h3>
+      <ul class="rules-steps">
+        <li>停在無主地產，可選擇購買（水元足夠才能買）</li>
+        <li><b>集滿同色地產</b>，收取的租金立即翻倍！</li>
+        <li>地產分四大類：傳統水源、科技造水、水源調度、節水行動</li>
+        <li>水元不足時無法購買，格子繼續閒置</li>
+      </ul>
+      <div class="color-chips">
+        <div class="chip"><div class="chip-dot" style="background:#29B6F6"></div>傳統水源（水庫、河川、地下水、埤塘）</div>
+        <div class="chip"><div class="chip-dot" style="background:#AB47BC"></div>科技造水（海水淡化、再生水、伏流水）</div>
+        <div class="chip"><div class="chip-dot" style="background:#43A047"></div>水源調度（聯通管、攔河堰、清淤）</div>
+        <div class="chip"><div class="chip-dot" style="background:#FF7043"></div>節水行動（農業、工業、家庭節水）</div>
+      </div>
+    </div>
+    <div class="rules-section">
+      <h3>🔒 乾旱危機區（監獄規則）</h3>
+      <ul class="rules-steps">
+        <li>擲出<b>雙數</b>（兩顆相同）可免費解除</li>
+        <li>支付 <b>50 水元</b>可立即離開</li>
+        <li>困住 <b>3 回合</b>後強制繳費解除</li>
+      </ul>
+    </div>
+    <div class="rules-section">
+      <h3>🧠 水資源知識問答（新！）</h3>
+      <ul class="rules-steps">
+        <li>停在 <b>💡水知識卡</b> 格時，系統會先出一道<b>四選一</b>水資源知識題</li>
+        <li><b>答對 → 立刻獲得 +80 水元</b>獎勵，再抽水知識卡享雙重好處！</li>
+        <li>答錯也不扣分，但要好好記住正確答案喔 😊</li>
+        <li>題庫共 15 題，涵蓋海水淡化、節水、水庫、水循環等主題</li>
+      </ul>
+    </div>
+    <div class="rules-tip">
+      💡 <b>水資源小知識</b>：台灣年均降雨量達 2,500mm，卻因時空分布不均，常面臨旱澇挑戰。台南海水淡化廠每日產水 13 萬噸，是守護南台灣供水安全的重要利器！<br>
+      👉 點擊遊戲上方 <b>🌏 百科</b> 按鈕，開啟水資源百科館深入了解！
+    </div>
+    <div class="m-btns" style="margin-top:16px;">
+      <button class="btn-ok" onclick="closeModal('mod-rules')">了解了，開始玩！🎮</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: 購買地產 -->
+<div class="modal-overlay" id="mod-buy">
+  <div class="modal">
+    <div class="m-emoji" id="buy-emoji"></div>
+    <div class="m-title" id="buy-title"></div>
+    <div class="m-desc" id="buy-desc"></div>
+    <div class="m-fact" id="buy-fact"></div>
+    <div class="m-btns">
+      <button class="btn-buy" id="buy-yes-btn">💰 購買！</button>
+      <button class="btn-skip" onclick="declineBuy()">略過</button>
+    </div>
+  </div>
+</div>
+<!-- MODAL: 地租 -->
+<div class="modal-overlay" id="mod-rent">
+  <div class="modal">
+    <div class="m-emoji">💸</div>
+    <div class="m-title" id="rent-title"></div>
+    <div class="m-desc" id="rent-desc"></div>
+    <div class="m-btns"><button class="btn-ok" onclick="closeAndNext('mod-rent')">確認繳費</button></div>
+  </div>
+</div>
+<!-- MODAL: 水費 -->
+<div class="modal-overlay" id="mod-tax">
+  <div class="modal">
+    <div class="m-emoji">💰</div>
+    <div class="m-title" id="tax-title"></div>
+    <div class="m-desc" id="tax-desc"></div>
+    <div class="m-btns"><button class="btn-ok" onclick="closeAndNext('mod-tax')">繳費完成</button></div>
+  </div>
+</div>
+<!-- MODAL: 卡片 -->
+<div class="modal-overlay" id="mod-card">
+  <div class="modal">
+    <div class="m-emoji" id="card-emoji"></div>
+    <div class="m-title" id="card-title"></div>
+    <div class="m-desc" id="card-desc"></div>
+    <div class="m-fact" id="card-fact"></div>
+    <div class="m-btns"><button class="btn-ok" onclick="closeAndNext('mod-card')">了解了！✨</button></div>
+  </div>
+</div>
+<!-- MODAL: 乾旱危機 -->
+<div class="modal-overlay" id="mod-jail">
+  <div class="modal">
+    <div class="m-emoji">🔒</div>
+    <div class="m-title" id="jail-title"></div>
+    <div class="m-desc" id="jail-desc"></div>
+    <div class="m-btns" id="jail-btns"></div>
+  </div>
+</div>
+<!-- MODAL: 格子資訊 -->
+<div class="modal-overlay" id="mod-info">
+  <div class="modal">
+    <div class="m-emoji" id="info-emoji"></div>
+    <div class="m-title" id="info-title"></div>
+    <div class="m-desc" id="info-desc"></div>
+    <div class="m-fact" id="info-fact" style="display:none"></div>
+    <div class="m-btns"><button class="btn-ok" onclick="closeModal('mod-info')">關閉</button></div>
+  </div>
+</div>
+<!-- WIN SCREEN -->
+<div id="win-screen">
+  <div class="win-card">
+    <div class="win-trophy">🏆</div>
+    <div class="win-title">遊戲結束！</div>
+    <div class="win-winner" id="win-winner"></div>
+    <div class="win-scores" id="win-scores"></div>
+    <button class="restart-btn" onclick="restartGame()">🔄 再玩一次！</button>
+  </div>
+</div>
+
+
+
+<!-- MODAL: 水資源百科館 -->
+<div class="modal-overlay" id="mod-wiki">
+  <div class="modal rules-modal-inner" style="max-width:660px">
+    <div class="rules-header">
+      <div class="m-emoji">🌊</div>
+      <div class="m-title">水資源百科館</div>
+      <p style="color:#555;font-size:0.88rem;margin-top:4px">台灣水資源的種類、功能與重要設施</p>
+    </div>
+
+    <!-- ── 水資源種類 ── -->
+    <div class="rules-section">
+      <h3>💧 水資源種類</h3>
+      <div class="wiki-cards">
+        <div class="wiki-card" style="border-color:#4FC3F7">
+          <div class="wiki-card-title" style="background:#4FC3F7">🌧️ 地表水（河川＆水庫）</div>
+          <div class="wiki-card-body">
+            <b>來源：</b>降雨匯集到河川、水庫、湖泊<br>
+            <b>占比：</b>台灣供水量約 60%<br>
+            <b>代表：</b>曾文水庫、南化水庫<br>
+            <b>特色：</b>受季節影響大，颱風季蓄水、枯水期需節水
+          </div>
+        </div>
+        <div class="wiki-card" style="border-color:#26C6DA">
+          <div class="wiki-card-title" style="background:#26C6DA">⛏️ 地下水</div>
+          <div class="wiki-card-body">
+            <b>來源：</b>降雨滲入地底，儲存在含水層<br>
+            <b>占比：</b>台灣供水量約 1/3<br>
+            <b>特色：</b>水質穩定、不受天候影響<br>
+            <b>注意：</b>過度抽取會造成地層下陷！
+          </div>
+        </div>
+        <div class="wiki-card" style="border-color:#66BB6A">
+          <div class="wiki-card-title" style="background:#66BB6A">🌿 伏流水</div>
+          <div class="wiki-card-body">
+            <b>位置：</b>流動在河床砂礫層中<br>
+            <b>特色：</b>天然過濾，水質純淨清澈<br>
+            <b>代表：</b>曾文溪、荖濃溪取水工程<br>
+            <b>優點：</b>不需大型水庫，生態衝擊小
+          </div>
+        </div>
+        <div class="wiki-card" style="border-color:#AB47BC">
+          <div class="wiki-card-title" style="background:#AB47BC">🌊 海水淡化</div>
+          <div class="wiki-card-body">
+            <b>技術：</b>逆滲透（RO）薄膜過濾<br>
+            <b>代表：</b>台南海水淡化廠（13萬噸/日）<br>
+            <b>優點：</b>不受降雨影響，旱災最佳備援<br>
+            <b>應用：</b>民生飲用水、工業用水
+          </div>
+        </div>
+        <div class="wiki-card" style="border-color:#FF7043">
+          <div class="wiki-card-title" style="background:#FF7043">♻️ 再生水</div>
+          <div class="wiki-card-body">
+            <b>來源：</b>廢水高級處理後再利用<br>
+            <b>代表：</b>台南永康再生水廠<br>
+            <b>用途：</b>工業冷卻水、製程用水<br>
+            <b>效益：</b>減少淡水消耗，循環永續
+          </div>
+        </div>
+        <div class="wiki-card" style="border-color:#FFCA28">
+          <div class="wiki-card-title dark" style="background:#FFCA28">🌦️ 雨水收集</div>
+          <div class="wiki-card-body">
+            <b>方法：</b>屋頂收集雨水儲存備用<br>
+            <b>用途：</b>澆花、沖廁所、清洗地板<br>
+            <b>規模：</b>從家庭到大型公共建築<br>
+            <b>注意：</b>不建議未處理直接飲用
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 水資源功能 ── -->
+    <div class="rules-section">
+      <h3>⚙️ 水資源的功能與用途</h3>
+      <div class="wiki-funcs">
+        <div class="wiki-func"><span class="wf-icon">🏠</span><div><b>民生用水</b>：飲用、烹飪、洗澡、清洗。台灣每人每日約使用 250～300 公升</div></div>
+        <div class="wiki-func"><span class="wf-icon">🌾</span><div><b>農業灌溉</b>：占台灣總用水量 <b>70%</b>，供稻米、蔬菜、水果等作物生長所需</div></div>
+        <div class="wiki-func"><span class="wf-icon">🏭</span><div><b>工業用水</b>：占 17%，用於冷卻機械、半導體製程清洗、食品加工等</div></div>
+        <div class="wiki-func"><span class="wf-icon">🐟</span><div><b>生態維護</b>：維持河川基本流量，保護魚類棲地、濕地鳥類與水中生物多樣性</div></div>
+        <div class="wiki-func"><span class="wf-icon">⚡</span><div><b>水力發電</b>：利用水位落差驅動發電機，台灣水力裝置容量約 4,700 MW，為清潔能源</div></div>
+        <div class="wiki-func"><span class="wf-icon">🏖️</span><div><b>休閒遊憩</b>：水庫風景區、河濱公園、海岸觀光，提供民眾親水休閒空間</div></div>
+        <div class="wiki-func"><span class="wf-icon">🌡️</span><div><b>氣候調節</b>：水體能吸收大量熱能，調節局部氣候，緩解都市熱島效應</div></div>
+        <div class="wiki-func"><span class="wf-icon">🚢</span><div><b>水運交通</b>：河川與港口是重要的貨物運輸通道，降低陸運成本</div></div>
+      </div>
+    </div>
+
+    <!-- ── 台南重要設施 ── -->
+    <div class="rules-section">
+      <h3>🗺️ 台南重要水資源設施</h3>
+      <div class="wiki-facility">
+        <span>🏔️</span><span><b>曾文水庫</b>：台灣最大水庫，蓄水量 7.08 億 m³，是大台南及嘉義地區民生與農業用水的主要來源</span>
+        <span>⛰️</span><span><b>南化水庫</b>：台南重要備援水庫，與曾文水庫串聯，確保乾旱年份的供水穩定</span>
+        <span>🏛️</span><span><b>烏山頭水庫</b>：嘉南大圳核心水庫，由日治時代工程師八田與一設計，灌溉嘉南平原 15 萬公頃農田</span>
+        <span>🌊</span><span><b>台南海水淡化廠</b>：每日產水 13 萬噸，採逆滲透技術，不受降雨影響，是南台灣抗旱最重要的備援水源</span>
+        <span>♻️</span><span><b>永康再生水廠</b>：將廢水高級處理後，每日供應台南科技工業園區大量工業用水，節省珍貴淡水</span>
+        <span>🌿</span><span><b>曾文溪伏流水</b>：利用河床砂礫層天然過濾效果，取得高品質原水，水質純淨穩定</span>
+        <span>🌧️</span><span><b>雨水貯留設施</b>：分布於台南各地公共建築，颱風季大量蓄積雨水，供後續民生與農業使用</span>
+      </div>
+    </div>
+
+    <!-- ── 節水小行動 ── -->
+    <div class="wiki-tip">
+      🌱 <b>節水小行動，從你我做起！</b><br>
+      刷牙關水龍頭省 <b>8</b> 公升 ⋅ 一桶水洗車省 <b>100</b> 公升 ⋅ 修好漏水每天省 <b>45</b> 公升<br>
+      換用省水標章設備節省 <b>20~50%</b> ⋅ 洗米水拿來澆花 ⋅ 短程選淋浴代替泡澡<br>
+      <b>每個人的小行動，加起來就能守護台灣珍貴的水資源！💧</b>
+    </div>
+
+    <div class="m-btns" style="margin-top:16px">
+      <button class="btn-ok" onclick="closeModal('mod-wiki')">關閉百科 📚</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: 水資源知識問答 -->
+<div class="modal-overlay" id="mod-quiz">
+  <div class="modal" style="max-width:430px;width:96%">
+    <div class="m-emoji">🧠</div>
+    <div class="quiz-badge-title">💡 水資源知識問答</div>
+    <div class="m-title" id="quiz-q" style="font-size:1.02rem;text-align:left;margin-bottom:4px;line-height:1.4"></div>
+    <div class="quiz-options" id="quiz-opts"></div>
+    <div class="quiz-result" id="quiz-result" style="display:none"></div>
+    <div class="m-btns" id="quiz-next-btn" style="margin-top:10px;display:none">
+      <button class="btn-ok" onclick="quizNext()">繼續遊戲 ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===========================================================
+//  SYSTEM 1: CANVAS EFFECTS (confetti + burst)
+// ===========================================================
+const fxCanvas = document.getElementById('fx-canvas');
+const fxCtx    = fxCanvas.getContext('2d');
+let fxList     = [];
+
+function resizeFx(){fxCanvas.width=window.innerWidth;fxCanvas.height=window.innerHeight;}
+resizeFx();
+window.addEventListener('resize',resizeFx);
+
+function fxLoop(){
+  fxCtx.clearRect(0,0,fxCanvas.width,fxCanvas.height);
+  fxList=fxList.filter(e=>e.life>0);
+  fxList.forEach(e=>{
+    e.life-=e.decay; e.x+=e.vx; e.y+=e.vy;
+    fxCtx.save(); fxCtx.globalAlpha=Math.max(0,e.life);
+    if(e.kind==='burst'){
+      e.vy+=0.12;
+      fxCtx.fillStyle=e.color;
+      fxCtx.beginPath();fxCtx.arc(e.x,e.y,Math.max(0,e.r*e.life),0,Math.PI*2);fxCtx.fill();
+    } else if(e.kind==='conf'){
+      e.vy+=0.06; e.rot+=e.spin;
+      fxCtx.translate(e.x,e.y); fxCtx.rotate(e.rot);
+      fxCtx.fillStyle=e.color;
+      fxCtx.fillRect(-e.w/2,-e.h/2,e.w,e.h);
+    } else if(e.kind==='coin'){
+      e.vy-=0.3; e.decay=0.013;
+      fxCtx.font=`${Math.floor(22*e.life)}px serif`;
+      fxCtx.fillText(e.txt,e.x,e.y);
+    }
+    fxCtx.restore();
+  });
+  requestAnimationFrame(fxLoop);
+}
+fxLoop();
+
+function fxBurst(x,y,color='#4FC3F7',n=16){
+  for(let i=0;i<n;i++){
+    const a=(Math.PI*2/n)*i;
+    fxList.push({kind:'burst',x,y,vx:Math.cos(a)*(2+Math.random()*4),vy:Math.sin(a)*(2+Math.random()*4),
+      r:4+Math.random()*6,life:1,decay:0.022+Math.random()*0.018,color});
+  }
+}
+function fxConfetti(n=55){
+  const cols=['#4FC3F7','#66BB6A','#AB47BC','#FF7043','#FFCA28','#EF5350','#fff','#00b4d8'];
+  for(let i=0;i<n;i++){
+    fxList.push({kind:'conf',x:Math.random()*fxCanvas.width,y:-10,
+      vx:(Math.random()-0.5)*5,vy:2+Math.random()*5,
+      w:7+Math.random()*9,h:5+Math.random()*6,
+      color:cols[Math.floor(Math.random()*cols.length)],
+      rot:Math.random()*Math.PI*2,spin:(Math.random()-0.5)*0.25,
+      life:1,decay:0.006+Math.random()*0.006});
+  }
+}
+function fxCoin(x,y,txt){
+  fxList.push({kind:'coin',x,y,vx:(Math.random()-0.5)*2,vy:-1,txt,life:1,decay:0.013});
+}
+
+// ===========================================================
+//  SYSTEM 2: BUBBLES (CSS animated background)
+// ===========================================================
+function initBubbles(){
+  for(let i=0;i<18;i++){
+    const b=document.createElement('div');
+    b.className='bubble';
+    const sz=20+Math.random()*60;
+    const delay=Math.random()*18;
+    const dur=12+Math.random()*20;
+    b.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;
+      bottom:-${sz}px;animation-duration:${dur}s;animation-delay:-${delay}s;`;
+    document.body.appendChild(b);
+  }
+}
+initBubbles();
+
+// ===========================================================
+//  SYSTEM 3: FLASH OVERLAY
+// ===========================================================
+function flash(type){
+  const el=document.getElementById('flash');
+  el.className=`${type} show`;
+  setTimeout(()=>el.classList.remove('show'),280);
+}
+
+// ===========================================================
+//  SYSTEM 4: FLOATING TEXT
+// ===========================================================
+function floatText(txt,color='#0077be'){
+  const el=document.createElement('div');
+  el.className='float-txt';
+  el.textContent=txt;
+  el.style.cssText=`color:${color};left:${30+Math.random()*40}%;top:${40+Math.random()*20}%;`;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1500);
+}
+
+// ===========================================================
+//  SYSTEM 5: WEB AUDIO MUSIC & SFX
+// ===========================================================
+let audioCtx=null, masterGain=null, musicPlaying=false, musicEnabled=true;
+let droneOscs=[]; let melodyTimer=null; let dropTimer=null;
+
+function initAudio(){
+  if(audioCtx) return;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return;
+  audioCtx=new AC();
+  masterGain=audioCtx.createGain();
+  masterGain.gain.value=0.22;
+  masterGain.connect(audioCtx.destination);
+}
+
+function startMusic(){
+  if(!audioCtx) initAudio();
+  if(!audioCtx||musicPlaying) return;
+  musicPlaying=true;
+
+  // Ocean drone: layered sine waves
+  const drones=[55,82.5,110,55*3,165];
+  drones.forEach((freq,i)=>{
+    const osc=audioCtx.createOscillator();
+    const g=audioCtx.createGain();
+    osc.type='sine'; osc.frequency.value=freq;
+    g.gain.value=0.055/(i+1);
+    // slow tremolo
+    const lfo=audioCtx.createOscillator();
+    const lg=audioCtx.createGain();
+    lfo.frequency.value=0.08+i*0.03; lg.gain.value=0.015;
+    lfo.connect(lg); lg.connect(g.gain);
+    lfo.start();
+    osc.connect(g); g.connect(masterGain); osc.start();
+    droneOscs.push(osc,lfo);
+  });
+
+  // Pentatonic melody
+  const penta=[261.63,293.66,349.23,392,440,523.25,587.33,659.25];
+  const playMel=()=>{
+    if(!musicPlaying) return;
+    const freq=penta[Math.floor(Math.random()*penta.length)]*(Math.random()<0.3?2:1);
+    const osc=audioCtx.createOscillator();
+    const g=audioCtx.createGain();
+    osc.type='triangle'; osc.frequency.value=freq;
+    g.gain.setValueAtTime(0,audioCtx.currentTime);
+    g.gain.linearRampToValueAtTime(0.09,audioCtx.currentTime+0.08);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+1.6);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(); osc.stop(audioCtx.currentTime+1.7);
+    melodyTimer=setTimeout(playMel,600+Math.random()*1800);
+  };
+  melodyTimer=setTimeout(playMel,800);
+
+  // Water drops
+  const playDrop=()=>{
+    if(!musicPlaying) return;
+    const freq=700+Math.random()*1400;
+    const osc=audioCtx.createOscillator();
+    const g=audioCtx.createGain();
+    osc.type='sine'; osc.frequency.setValueAtTime(freq,audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq*0.45,audioCtx.currentTime+0.35);
+    g.gain.setValueAtTime(0.07,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.4);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(); osc.stop(audioCtx.currentTime+0.42);
+    dropTimer=setTimeout(playDrop,800+Math.random()*3200);
+  };
+  dropTimer=setTimeout(playDrop,500);
+}
+
+function stopMusic(){
+  musicPlaying=false;
+  clearTimeout(melodyTimer); clearTimeout(dropTimer);
+  if(masterGain) masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,0.4);
+  setTimeout(()=>{
+    droneOscs.forEach(o=>{try{o.stop();}catch(e){}});
+    droneOscs=[];
+    if(masterGain) masterGain.gain.value=0.22;
+  },500);
+}
+
+function toggleMusic(){
+  musicEnabled=!musicEnabled;
+  const btn=document.getElementById('btn-music');
+  if(musicEnabled){
+    btn.textContent='🎵 音樂'; btn.classList.remove('off');
+    if(audioCtx) startMusic();
+  } else {
+    btn.textContent='🔇 音樂'; btn.classList.add('off');
+    stopMusic();
+  }
+}
+
+function sfx(type){
+  if(!audioCtx||!musicEnabled) return;
+  const t=audioCtx.currentTime;
+  const play=(freq,type2,vol,dur,freqEnd)=>{
+    const o=audioCtx.createOscillator();
+    const g=audioCtx.createGain();
+    o.type=type2; o.frequency.setValueAtTime(freq,t);
+    if(freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd,t+dur);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(masterGain); o.start(t); o.stop(t+dur+0.05);
+  };
+  if(type==='dice'){
+    [0,80,160].forEach(d=>setTimeout(()=>play(200+Math.random()*200,'square',0.14,0.09),d));
+  } else if(type==='buy'){
+    [[261.63,'triangle',0.14,0.45],[329.63,'triangle',0.14,0.45],[392,'triangle',0.14,0.45],[523.25,'triangle',0.16,0.55]]
+      .forEach(([f,tp,v,d],i)=>setTimeout(()=>play(f,tp,v,d),i*110));
+  } else if(type==='card'){
+    play(500,'sine',0.18,0.3,200);
+  } else if(type==='crisis'){
+    play(220,'sawtooth',0.14,0.5,110);
+    setTimeout(()=>play(110,'sawtooth',0.1,0.4,80),200);
+  } else if(type==='jail'){
+    play(300,'sawtooth',0.13,0.6,130);
+  } else if(type==='rent'){
+    play(350,'sine',0.12,0.25,280);
+    setTimeout(()=>play(280,'sine',0.1,0.2,220),180);
+  } else if(type==='win'){
+    [[523.25,0],[659.25,160],[783.99,320],[1046.5,480]].forEach(([f,d])=>
+      setTimeout(()=>play(f,'triangle',0.18,0.7),d));
+  } else if(type==='start'){
+    [[261.63,0],[329.63,120],[392,240],[523.25,360],[659.25,480]].forEach(([f,d])=>
+      setTimeout(()=>play(f,'triangle',0.16,0.6),d));
+  } else if(type==='pass'){
+    play(880,'triangle',0.13,0.35);
+  }
+}
+
+// ===========================================================
+//  SYSTEM 6: NARRATOR (Web Speech API)
+// ===========================================================
+let narrEnabled=true;
+let narrQueue=[]; let narrBusy=false;
+
+function speak(text,cancel=false){
+  if(!narrEnabled||!window.speechSynthesis) return;
+  if(cancel) { window.speechSynthesis.cancel(); narrQueue=[]; narrBusy=false; }
+  narrQueue.push(text);
+  processNarr();
+}
+
+function processNarr(){
+  if(narrBusy||!narrQueue.length) return;
+  narrBusy=true;
+  const text=narrQueue.shift();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='zh-TW'; u.rate=1.05; u.pitch=1.1; u.volume=0.92;
+  // Pick zh-TW voice if available
+  const voices=window.speechSynthesis.getVoices();
+  const twVoice=voices.find(v=>v.lang==='zh-TW')||voices.find(v=>v.lang.startsWith('zh'));
+  if(twVoice) u.voice=twVoice;
+  u.onend=()=>{ narrBusy=false; processNarr(); };
+  u.onerror=()=>{ narrBusy=false; processNarr(); };
+  window.speechSynthesis.speak(u);
+}
+
+function toggleNarr(){
+  narrEnabled=!narrEnabled;
+  const btn=document.getElementById('btn-narr');
+  if(narrEnabled){
+    btn.textContent='📣 旁白'; btn.classList.remove('off');
+  } else {
+    btn.textContent='🔇 旁白'; btn.classList.add('off');
+    window.speechSynthesis.cancel(); narrQueue=[]; narrBusy=false;
+  }
+}
+
+// ===========================================================
+//  GAME DATA
+// ===========================================================
+const DICE_FACES=['⚀','⚁','⚂','⚃','⚄','⚅'];
+const P_EMOJIS=['🐬','🦈','🐙','🐡'];
+const P_COLORS=['#0288D1','#D81B60','#2E7D32','#F57F17'];
+const P_BGS=['#B3E5FC','#FCE4EC','#C8E6C9','#FFF9C4'];
+const P_DEFAULTS=['小海豚','小鯊魚','小章魚','小河豚'];
+
+const BOARD=[
+  // ── 角落 ──
+  {type:'start',    name:'出發',          emoji:'🚀',desc:'每次經過或停在此格獲得 200 水元！'},
+
+  // ── 下排 (1-5) 傳統水源 ＋ 科技造水 ──
+  {type:'prop',name:'曾文\n水庫',  emoji:'🏔️',group:'A',color:'#29B6F6',price:100,rent:12,rentD:24,
+   fact:'曾文水庫是台灣最大水庫，蓄水量7.08億m³！是大台南地區民生與農業用水的主要來源，也是台灣最重要的傳統水資源之一。'},
+  {type:'prop',name:'南化\n水庫',  emoji:'⛰️',group:'A',color:'#29B6F6',price:120,rent:14,rentD:28,
+   fact:'南化水庫是大台南備援水庫，與曾文水庫串聯互補！豐水期儲水、枯水期調度，確保旱年供水穩定。'},
+  {type:'know',     name:'水知識卡',       emoji:'💡'},
+  {type:'prop',name:'台南海水\n淡化廠',emoji:'🌊',group:'B',color:'#AB47BC',price:240,rent:30,rentD:60,
+   fact:'台南海水淡化廠每日產水13萬噸，採逆滲透技術！不受降雨影響，是旱災最重要的備援水源，也是台南計畫推廣的重點設施！'},
+  {type:'prop',name:'河川\n取水站',emoji:'🏞️',group:'A',color:'#29B6F6',price:90,rent:11,rentD:22,
+   fact:'河川水是重要的地表水來源！台灣有129條河川，取水後經淨水廠沉澱、過濾、消毒等步驟，成為安全的自來水供民眾使用。'},
+
+  // ── 角落：乾旱危機區 ──
+  {type:'jail',     name:'乾旱\n危機區',   emoji:'🔒',desc:'路過沒問題！被困在這裡要等待或付費才能出去。',isCorner:true},
+
+  // ── 右側 (7-11) 科技造水 ＋ 水源調度 ──
+  {type:'prop',name:'再生\n水廠',   emoji:'♻️',group:'B',color:'#AB47BC',price:180,rent:22,rentD:44,
+   fact:'再生水廠將廢水高級處理後再利用，主要供工業使用！台南永康再生水廠每日供應台南科技工業園區大量工業用水，節省珍貴淡水。'},
+  {type:'tax',      name:'繳水費',         emoji:'💰',amount:75},
+  {type:'prop',name:'聯通管\n工程', emoji:'🔗',group:'C',color:'#43A047',price:160,rent:20,rentD:40,
+   fact:'曾文南化聯通管讓兩座水庫可以互相調度水源！豐水期蓄滿、枯水期互補，大幅提升南台灣的供水穩定性！'},
+  {type:'know',     name:'水知識卡',       emoji:'💡'},
+  {type:'prop',name:'地下\n水站',   emoji:'⛏️',group:'A',color:'#29B6F6',price:110,rent:13,rentD:26,
+   fact:'台灣約1/3的用水來自地下水！但過度抽取會造成地層下陷，屏東、雲林已有嚴重案例，需謹慎管理地下水資源。'},
+
+  // ── 角落：免費水源站 ──
+  {type:'free',     name:'免費\n水源站',   emoji:'🏖️',desc:'安心休息，喝免費的水！無需繳費。',isCorner:true},
+
+  // ── 上排 (13-17) 節水行動 ＋ 水源調度 ＋ 科技造水 ──
+  {type:'prop',name:'農業\n節水區', emoji:'🌾',group:'D',color:'#FF7043',price:160,rent:20,rentD:40,
+   fact:'農業用水佔台灣總用水量70%！採用滴灌、噴灌、智慧灌溉等技術，可節省50-70%的農業用水，讓有限的水資源發揮更大效益！'},
+  {type:'crisis',   name:'水危機卡',       emoji:'⚠️'},
+  {type:'prop',name:'工業\n節水站', emoji:'🏭',group:'D',color:'#FF7043',price:180,rent:22,rentD:44,
+   fact:'工業用水佔台灣用水量17%！透過製程回收水、冷卻水循環利用、製程改善等方式，可大幅降低工業耗水，減輕水資源壓力。'},
+  {type:'prop',name:'攔河堰\n設施', emoji:'🌉',group:'C',color:'#43A047',price:150,rent:18,rentD:36,
+   fact:'高屏溪攔河堰、甲仙攔河堰等設施可攔蓄河川水調度供水！是重要的水源調度設施，確保南台灣各縣市的供水穩定。'},
+  {type:'prop',name:'伏流\n水站',   emoji:'🌿',group:'B',color:'#AB47BC',price:160,rent:20,rentD:40,
+   fact:'伏流水在河床砂礫層中流動，經天然砂石層層過濾，水質純淨天然！曾文溪、荖濃溪都有取水工程，是優質的水源。'},
+
+  // ── 角落：前往乾旱區 ──
+  {type:'goto_jail',name:'前往\n乾旱區',  emoji:'👮',desc:'被送往乾旱危機區！',isCorner:true},
+
+  // ── 左側 (19-23) 節水行動 ＋ 水源調度 ＋ 傳統水源 ──
+  {type:'prop',name:'家庭\n節水',   emoji:'🏠',group:'D',color:'#FF7043',price:140,rent:17,rentD:34,
+   fact:'家庭節水從小習慣做起！刷牙關水龍頭省8公升、洗米水澆花、縮短沐浴時間，每天可省數十公升，全家一起做效果更大！'},
+  {type:'crisis',   name:'水危機卡',       emoji:'⚠️'},
+  {type:'prop',name:'水庫\n清淤',   emoji:'🏗️',group:'C',color:'#43A047',price:170,rent:21,rentD:42,
+   fact:'水庫淤積每年消耗蓄水空間！曾文水庫每年淤積約200萬m³，透過抽泥、疏洪排沙等清淤工程，可延長水庫壽命、提升蓄水量！'},
+  {type:'tax',      name:'繳水費',         emoji:'💰',amount:100},
+  {type:'prop',name:'埤塘\n湖泊',   emoji:'🌊',group:'A',color:'#29B6F6',price:80,rent:10,rentD:20,
+   fact:'埤塘是台灣傳統蓄水設施，尤其是桃園地區的埤塘文化！可調節農業與生活用水，也是重要的生態棲地，兼具蓄水與生態功能。'},
+];
+
+const CELL_POS={
+  0:[7,1],1:[7,2],2:[7,3],3:[7,4],4:[7,5],5:[7,6],6:[7,7],
+  7:[6,7],8:[5,7],9:[4,7],10:[3,7],11:[2,7],
+  12:[1,7],13:[1,6],14:[1,5],15:[1,4],16:[1,3],17:[1,2],18:[1,1],
+  19:[2,1],20:[3,1],21:[4,1],22:[5,1],23:[6,1],
+};
+
+const KNOW_CARDS=[
+  // 傳統水源類
+  {e:'🏔️',t:'水庫清淤英雄！',d:'你幫助清除曾文水庫淤積，恢復蓄水空間！',fx:'+100 水元',act:'money',v:100,
+   fact:'水庫淤積是台灣最大水資源挑戰！曾文水庫每年淤積約200萬m³，透過抽泥、疏洪排沙清淤，可延長水庫壽命！'},
+  {e:'🌧️',t:'雨水回收高手！',d:'你在屋頂安裝雨水回收系統，一滴不浪費！',fx:'+80 水元',act:'money',v:80,
+   fact:'1平方公尺屋頂，降雨1mm就能收集約1公升水！雨水可拿來澆花、沖廁所，超環保又省錢！'},
+  {e:'🏞️',t:'河川守護者！',d:'你幫忙清潔河川，保護珍貴的地表水源！',fx:'+60 水元',act:'money',v:60,
+   fact:'乾淨的河川才能提供優質原水！河川水經淨水廠處理後，是台灣重要的民生用水來源，保護河川人人有責！'},
+  // 科技造水類
+  {e:'🌊',t:'逆滲透達人！',d:'你參觀台南海水淡化廠，了解逆滲透技術！',fx:'+50 水元，前進2格',act:'move',v:50,mv:2,
+   fact:'逆滲透膜孔隙只有0.0001微米！讓水分子通過但把鹽分隔開，台南海水淡化廠每日產水13萬噸，旱災備援超關鍵！'},
+  {e:'♻️',t:'再生水達人！',d:'你把廢水高級處理再利用，支援工業用水！',fx:'+70 水元',act:'money',v:70,
+   fact:'再生水廠將廢水高級處理後再利用，台南永康再生水廠供應科技園區工業用水，每天節省大量珍貴淡水資源！'},
+  {e:'🌿',t:'伏流水發現！',d:'你在河床砂礫層發現優質的天然伏流水！',fx:'+80 水元',act:'money',v:80,
+   fact:'伏流水在河床砂礫層中流動，經天然砂石層層過濾，水質純淨！曾文溪、荖濃溪都有取水工程，是珍貴水源。'},
+  // 水源調度類
+  {e:'🔗',t:'聯通管完工！',d:'曾文南化聯通管完工，兩座水庫互相支援！',fx:'+90 水元',act:'money',v:90,
+   fact:'曾文南化聯通管讓兩座水庫可互相調度水源！豐水期多蓄、枯水期互補，是提升南台灣供水穩定性的重要工程！'},
+  {e:'🌉',t:'攔河堰工程師！',d:'你協助攔河堰工程，提高供水調度能力！',fx:'+70 水元',act:'money',v:70,
+   fact:'高屏溪攔河堰、甲仙攔河堰等設施可攔蓄河川水，並在不同區域調度供水，是台灣水源調度的重要基礎設施！'},
+  // 節水行動類
+  {e:'🌾',t:'農業節水高手！',d:'你採用滴灌技術種菜，比傳統省水50%！',fx:'+90 水元',act:'money',v:90,
+   fact:'農業用水佔台灣用水70%！滴灌直接把水送到植物根部，比傳統灌溉省水50-70%，蔬菜還長得更好更健康！'},
+  {e:'🏠',t:'家庭節水達人！',d:'你關緊水龍頭、把洗米水澆花！',fx:'+60 水元',act:'money',v:60,
+   fact:'刷牙關水龍頭省8公升、洗米水澆花、縮短沐浴時間，每天可省數十公升！全家一起節水，一年省下數千公升！'},
+  {e:'📱',t:'智慧節水！',d:'你安裝智慧水表，即時偵測家中漏水！',fx:'+70 水元',act:'money',v:70,
+   fact:'智慧水表可以每小時記錄用水並自動偵測漏水！是未來智慧城市水資源管理的重要工具，節水更有效率！'},
+  {e:'📊',t:'水資源大師！',d:'你通過完整的水資源知識測驗，成為達人！',fx:'+100 水元',act:'money',v:100,
+   fact:'從傳統水源、科技造水、水源調度到節水行動，了解水資源知識是守護水的第一步！你已是超厲害的水資源大師！🎉'},
+];
+
+const CRISIS_CARDS=[
+  {e:'☀️',t:'旱災來臨！',    d:'今年嚴重乾旱，水費大漲！',                  fx:'-80 水元', act:'money',v:-80,
+   fact:'氣候變遷使乾旱更頻繁！2021年台灣56年最嚴重乾旱，多水庫蓄水率跌破10%，多縣市輪流供水。海水淡化廠是最關鍵的備援！'},
+  {e:'🏭',t:'工廠污染！',    d:'附近工廠違規排放廢水，需出錢清理！',         fx:'-60 水元', act:'money',v:-60,
+   fact:'工業廢水若未處理就排放，會嚴重污染河川和地下水！水源一旦污染需花大量資源清理，環保監督非常重要！'},
+  {e:'💧',t:'水管爆裂！',    d:'老舊水管突然爆裂，損失大量水資源！',         fx:'-50 水元', act:'money',v:-50,
+   fact:'台灣老舊水管漏水嚴重，全年漏水損失相當於多座水庫的蓄水！更新管線是最直接有效的節水工程之一。'},
+  {e:'🌊',t:'洪水警報！',    d:'暴雨造成水患，需支付防洪費！',               fx:'-40 水元，退後2格', act:'move',v:-40,mv:-2,
+   fact:'台灣同時面臨旱澇挑戰！颱風帶來大量雨水，卻常因蓄水空間不足白白流失。防洪蓄水兩難是台灣水資源的重要課題！'},
+  {e:'⛏️',t:'地層下陷！',   d:'地下水超量抽取，地面開始下沉！',             fx:'-70 水元', act:'money',v:-70,
+   fact:'過度抽取地下水會造成地底空洞導致地層下陷！屏東、雲林已有嚴重問題，部分地區甚至低於海平面，需謹慎管理！'},
+  {e:'🌡️',t:'高溫缺水！',   d:'夏季極端高溫，水資源嚴重不足！',            fx:'跳過下一回合', act:'skip',
+   fact:'氣候變遷導致高溫更頻繁，水庫蒸發量增加、蓄水持續下降。節約用水和多元備援水源比以往任何時候都更加重要！'},
+  {e:'⚠️',t:'藻類爆發！',   d:'水庫大量藻類繁殖，需緊急處理！',             fx:'-55 水元', act:'money',v:-55,
+   fact:'水庫優養化（藻類大量繁殖）會使水質惡化！需花費大量資源處理，嚴重時影響正常供水。控制水庫周邊污染是預防關鍵！'},
+  {e:'🔧',t:'設備故障！',    d:'淨水廠設備損壞，需緊急維修！',               fx:'-90 水元', act:'money',v:-90,
+   fact:'淨水廠設備需定期保養！設備故障影響供水品質和供水量。完善的維護計畫是穩定供水安全的重要基礎，不可忽視！'},
+];
+
+const QUIZ_QUESTIONS=[
+  // 傳統水源 (5題)
+  {q:'台灣最大的水庫是哪一座？',opts:['石門水庫','日月潭','曾文水庫','德基水庫'],ans:2,
+   tip:'曾文水庫是台灣最大水庫，蓄水量7.08億m³，供大台南及嘉義地區民生與農業用水！'},
+  {q:'台灣約有多少比例的用水來自地下水？',opts:['1/10','1/3','1/2','2/3'],ans:1,
+   tip:'台灣約1/3的用水來自地下水，但過度抽取會造成地層下陷，需謹慎管理！'},
+  {q:'台灣年均降雨量約多少毫米？',opts:['500mm','1,000mm','2,500mm','5,000mm'],ans:2,
+   tip:'台灣年均降雨量約2,500mm，是全球平均的2.5倍！但大多集中在夏季，蓄水很重要。'},
+  {q:'河川水要經過哪些步驟才能成為自來水？',opts:['直接抽取飲用','沉澱→過濾→消毒','只需加鹽','冷凍後融化'],ans:1,
+   tip:'河川水需經淨水廠進行沉澱、過濾、加藥消毒等處理，才能成為安全的自來水供民眾使用！'},
+  {q:'埤塘最主要的傳統功能是什麼？',opts:['觀光遊憩','農業蓄水灌溉','海水養殖','水力發電'],ans:1,
+   tip:'埤塘是台灣傳統農業蓄水設施，桃園埤塘文化最有名！可調節農業用水，也是重要的生態棲地。'},
+
+  // 科技造水 (5題)
+  {q:'台南海水淡化廠每日可產水約多少噸？',opts:['1萬噸','5萬噸','13萬噸','50萬噸'],ans:2,
+   tip:'台南海水淡化廠採逆滲透技術，每日可產水約13萬噸！不受降雨影響，是旱災最重要的備援水源！'},
+  {q:'海水淡化使用的主要技術叫做什麼？',opts:['蒸餾法','逆滲透','電解法','沙濾法'],ans:1,
+   tip:'逆滲透技術讓水分子通過超細薄膜（孔隙0.0001微米），把海水中的鹽分完全隔開！'},
+  {q:'再生水主要用於什麼用途？',opts:['直接飲用','農業噴灑','工業冷卻製程','家庭洗碗'],ans:2,
+   tip:'再生水（廢水再利用）主要供工業使用，如台南永康再生水廠供應科技園區工業用水，不建議直接飲用！'},
+  {q:'伏流水存在於哪種地質結構中？',opts:['山頂積雪層','海底礁石','河床砂礫層','地下石灰岩洞'],ans:2,
+   tip:'伏流水在河床砂礫層中流動，受天然砂石層層過濾，水質純淨！曾文溪、荖濃溪都有伏流水取水工程。'},
+  {q:'逆滲透薄膜的孔隙大小約是多少微米？',opts:['1微米','0.1微米','0.01微米','0.0001微米'],ans:3,
+   tip:'逆滲透膜孔隙極小（0.0001微米），只有水分子能通過，鹽分、細菌、重金屬都被過濾掉！'},
+
+  // 水源調度 (5題)
+  {q:'曾文南化聯通管的主要功能是什麼？',opts:['發電','讓兩座水庫互相調度水源','運輸貨物','觀光遊艇'],ans:1,
+   tip:'曾文南化聯通管讓曾文和南化兩座水庫可互相調度水源，豐水期蓄滿、枯水期互補，提升供水穩定性！'},
+  {q:'攔河堰的主要用途是什麼？',opts:['防止海水倒灌','攔蓄河川水並調度供水','控制洪水流量','養殖水產'],ans:1,
+   tip:'攔河堰如高屏溪攔河堰可攔蓄河川水，進行跨區域調度供水，是重要的水源調度設施！'},
+  {q:'水庫為什麼需要定期清淤？',opts:['美化景觀','增加蓄水空間延長壽命','方便船隻航行','降低水溫'],ans:1,
+   tip:'水庫淤積會不斷消耗蓄水空間！曾文水庫每年淤積約200萬m³，定期清淤可延長水庫壽命、維持蓄水能力！'},
+  {q:'台南海水淡化廠最重要的功能是什麼？',opts:['日常主要供水','旱災備援水源','工業專用水','灌溉農田'],ans:1,
+   tip:'台南海水淡化廠作為旱災備援水源，不受降雨影響，旱災時可持續穩定供水，是南台灣抗旱的關鍵設施！'},
+  {q:'地下水過度抽取主要造成什麼問題？',opts:['水質污染','地層下陷','洪水泛濫','海水倒灌'],ans:1,
+   tip:'過度抽取地下水造成地底空洞，導致地層下陷！屏東、雲林已有嚴重問題，甚至部分地區低於海平面。'},
+
+  // 節水行動 (5題)
+  {q:'農業用水佔台灣總用水量多少比例？',opts:['30%','50%','70%','90%'],ans:2,
+   tip:'農業用水佔台灣總用水量約70%！採用滴灌等現代節水灌溉技術，可省水50-70%，非常重要！'},
+  {q:'滴灌技術比傳統灌溉省水多少？',opts:['10-20%','30-40%','50-70%','80-90%'],ans:2,
+   tip:'滴灌直接把水送到植物根部，比傳統灌溉省水50-70%！蔬菜還長得更好，是最有效的農業節水方式！'},
+  {q:'刷牙時關掉水龍頭，一次可節省約多少公升的水？',opts:['1公升','4公升','8公升','20公升'],ans:2,
+   tip:'刷牙時關掉水龍頭，一次可節省約8公升的水！全家一起做，一年可省近6,000公升！'},
+  {q:'家庭用水中哪個用途消耗最多水量？',opts:['洗碗','沐浴洗澡','廁所沖水','飲用烹飪'],ans:2,
+   tip:'廁所沖水是家庭用水最大宗，約占30%！使用省水馬桶或二段式設計可節省大量用水！'},
+  {q:'台灣每人每天平均用水量約多少公升？',opts:['100公升','180公升','270公升','500公升'],ans:2,
+   tip:'台灣每人每天平均用水約250~300公升，透過節水意識可減少20%以上用水量！'},
+
+  // 水文化與生態 (5題)
+  {q:'烏山頭水庫是哪個灌溉工程的核心水庫？',opts:['石門圳','桃園大圳','嘉南大圳','高屏圳'],ans:2,
+   tip:'烏山頭水庫由日治時代工程師八田與一設計，是嘉南大圳的核心，讓嘉南平原成為台灣穀倉！'},
+  {q:'台南附近的七股鹽田主要的生態功能是什麼？',opts:['工業用地','重要濕地鳥類棲地','漁業養殖','水力發電'],ans:1,
+   tip:'七股鹽田是重要的濕地生態系，是候鳥的重要棲息地！也是台南海淡廠周邊重要的環境教育場域！'},
+  {q:'水力發電是利用什麼原理發電？',opts:['水的溫度差','水位落差的位能','水的化學反應','海水的鹽分'],ans:1,
+   tip:'水力發電利用高低水位落差，讓水流帶動發電機轉動，台灣水力裝置容量約4,700MW，是清潔再生能源！'},
+  {q:'台南永康再生水廠的水主要供應給誰？',opts:['市民飲用','農田灌溉','科技工業園區','火力發電廠'],ans:2,
+   tip:'台南永康再生水廠將廢水高級處理後，供應台南科技工業園區工業用水，每天節省大量珍貴淡水資源！'},
+  {q:'一個滴水的水龍頭每天漏掉約多少公升的水？',opts:['5公升','15公升','45公升','100公升'],ans:2,
+   tip:'一個滴水的水龍頭每天可漏掉45公升的水！修好漏水等於每天多省一大桶水，節水效果非常顯著！'},
+];
+
+
+// ===========================================================
+//  QUIZ SYSTEM
+// ===========================================================
+let quizCallback=null;
+
+function showQuiz(p, onDone){
+  quizCallback=onDone;
+  const qset=QUIZ_QUESTIONS[Math.floor(Math.random()*QUIZ_QUESTIONS.length)];
+  document.getElementById('quiz-q').textContent=qset.q;
+  const optsEl=document.getElementById('quiz-opts');
+  optsEl.innerHTML='';
+  ['A','B','C','D'].forEach((lbl,i)=>{
+    const btn=document.createElement('button');
+    btn.className='quiz-opt';
+    btn.innerHTML=`<b style="color:#7B1FA2">${lbl}</b><br>${qset.opts[i]}`;
+    btn.onclick=()=>handleQuizAnswer(i,qset,p);
+    optsEl.appendChild(btn);
+  });
+  document.getElementById('quiz-result').style.display='none';
+  document.getElementById('quiz-next-btn').style.display='none';
+  speak(`水資源知識問答！${qset.q}`);
+  openModal('mod-quiz');
+}
+
+function handleQuizAnswer(chosen, qset, p){
+  document.querySelectorAll('.quiz-opt').forEach((btn,i)=>{
+    btn.disabled=true;
+    if(i===qset.ans) btn.classList.add('correct');
+    else if(i===chosen) btn.classList.add('wrong');
+  });
+  const isRight=(chosen===qset.ans);
+  const resultEl=document.getElementById('quiz-result');
+  if(isRight){
+    resultEl.className='quiz-result correct-r';
+    resultEl.innerHTML='🎉 答對了！<b>+80 水元</b>獎勵！<br><small style="font-weight:400">'+qset.tip+'</small>';
+    p.money+=80; floatText('+80 💧 答對！','#2E7D32');
+    sfx('card'); speak('答對了！獲得八十水元獎勵！');
+    log(`🧠 ${p.emoji} ${p.name} 知識問答答對！獲得 80 水元獎勵！`);
+  } else {
+    resultEl.className='quiz-result wrong-r';
+    resultEl.innerHTML=`😅 答錯了！正確答案是：<b>${qset.opts[qset.ans]}</b><br><small style="font-weight:400">${qset.tip}</small>`;
+    speak(`答錯了！正確答案是${qset.opts[qset.ans]}。`);
+    log(`🧠 ${p.emoji} ${p.name} 知識問答答錯，未獲獎勵。`);
+  }
+  resultEl.style.display='block';
+  document.getElementById('quiz-next-btn').style.display='flex';
+  refreshPanel();
+}
+
+function quizNext(){
+  closeModal('mod-quiz');
+  if(quizCallback){const cb=quizCallback;quizCallback=null;cb();}
+}
+
+// ===========================================================
+//  GAME STATE
+// ===========================================================
+let G={players:[],cur:0,round:1,maxRounds:20,phase:'roll',knowDeck:[],crisisDeck:[],lastRoll:[1,1]};
+let rolling=false;
+
+// ===========================================================
+//  SETUP
+// ===========================================================
+let selCount=2;
+document.querySelectorAll('.count-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.count-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    selCount=parseInt(btn.dataset.count);
+    buildInputs();
+  });
+});
+
+function buildInputs(){
+  const el=document.getElementById('player-inputs');
+  el.innerHTML='';
+  for(let i=0;i<selCount;i++){
+    el.innerHTML+=`<div class="player-input-row">
+      <div class="player-avatar-badge" style="background:${P_COLORS[i]}">${P_EMOJIS[i]}</div>
+      <input class="player-input" id="pn${i}" value="${P_DEFAULTS[i]}" maxlength="8">
+    </div>`;
+  }
+}
+buildInputs();
+
+function startGame(){
+  BOARD.forEach(s=>{delete s.owner;});
+  G.players=Array.from({length:selCount},(_,i)=>({
+    id:i, name:(document.getElementById(`pn${i}`).value.trim()||P_DEFAULTS[i]),
+    emoji:P_EMOJIS[i], color:P_COLORS[i], bg:P_BGS[i],
+    money:1500, pos:0, props:[], inJail:false, jailTurns:0, skipNext:false, bankrupt:false,
+  }));
+  G.cur=0; G.round=1; G.phase='roll';
+  G.knowDeck=shuffle([...KNOW_CARDS]);
+  G.crisisDeck=shuffle([...CRISIS_CARDS]);
+
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('game-screen').style.display='flex';
+
+  buildBoard(); refreshPanel();
+  log('🎮 遊戲開始！每人起始資金 1500 水元。',true);
+  log(`🎯 目標：${G.maxRounds} 回合後水元最多者獲勝！`);
+  setRollBtn();
+
+  // Init audio on first interaction
+  initAudio();
+  if(musicEnabled) startMusic();
+  sfx('start');
+  speak(`水資源大富翁，遊戲開始！共 ${selCount} 位玩家，祝大家玩得開心，也學到許多水資源知識！`,true);
+  setTimeout(()=>speak(`輪到${G.players[0].name}了！請擲骰子！`),2800);
+}
+
+// ===========================================================
+//  BOARD
+// ===========================================================
+function getCellRole(sq){
+  const GROUP_NAMES={A:'傳統水源地產',B:'科技造水地產',C:'水源調度地產',D:'節水行動地產'};
+  switch(sq.type){
+    case 'start':    return '繞圈+200💧';
+    case 'prop':     return GROUP_NAMES[sq.group]||'可購買地產';
+    case 'know':     return '🧠答題+領卡';
+    case 'crisis':   return '⚠️水危機事件';
+    case 'tax':      return `💰繳${sq.amount}水元`;
+    case 'jail':     return '🔒乾旱危機區';
+    case 'free':     return '🏖️免費休息站';
+    case 'goto_jail':return '👮送往乾旱區';
+    default:         return '';
+  }
+}
+
+function buildBoard(){
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  // Center
+  const ctr=document.createElement('div');
+  ctr.className='cell cell-center'; ctr.id='cell-center';
+  board.appendChild(ctr);
+  updateCenter();
+  // Cells
+  for(let pos=0;pos<24;pos++){
+    const[r,c]=CELL_POS[pos];
+    const sq=BOARD[pos];
+    const cell=document.createElement('div');
+    cell.className='cell'+(sq.isCorner?' cell-corner':'');
+    cell.id=`c${pos}`; cell.style.gridRow=r; cell.style.gridColumn=c;
+    cell.onclick=()=>showInfo(pos);
+    // Corner cell special background
+    if(sq.type==='start')    { cell.style.background='linear-gradient(160deg,#fffde7,#fff59d)'; cell.style.border='2.5px solid #fdd835'; }
+    if(sq.type==='jail')     { cell.style.background='linear-gradient(160deg,#fff3e0,#ffe0b2)'; cell.style.border='2.5px solid #FF7043'; }
+    if(sq.type==='free')     { cell.style.background='linear-gradient(160deg,#e8f5e9,#c8e6c9)'; cell.style.border='2.5px solid #43A047'; }
+    if(sq.type==='goto_jail'){ cell.style.background='linear-gradient(160deg,#ffebee,#ffcdd2)'; cell.style.border='2.5px solid #e53935'; }
+    if(sq.type==='know')     { cell.style.background='linear-gradient(160deg,#f3e5f5,#e1bee7)'; cell.style.border='2.5px solid #AB47BC'; }
+    if(sq.type==='crisis')   { cell.style.background='linear-gradient(160deg,#fff8e1,#ffecb3)'; cell.style.border='2.5px solid #FFA000'; }
+    if(sq.type==='tax')      { cell.style.background='linear-gradient(160deg,#fce4ec,#f8bbd0)'; cell.style.border='2.5px solid #D81B60'; }
+    if(sq.type==='prop'&&sq.color){
+      const bar=document.createElement('div');
+      bar.className='cell-color-bar'; bar.style.background=sq.color;
+      // gradient on color bar
+      bar.style.background=`linear-gradient(90deg,${sq.color},${sq.color}dd,${sq.color}aa)`;
+      cell.appendChild(bar);
+    }
+    const em=document.createElement('div'); em.className='cell-emoji'; em.textContent=sq.emoji; cell.appendChild(em);
+    const nm=document.createElement('div'); nm.className='cell-name';  nm.textContent=sq.name;  cell.appendChild(nm);
+    if(sq.price){const pr=document.createElement('div');pr.className='cell-price';pr.textContent=`💵${sq.price}`;cell.appendChild(pr);}
+    const rl=document.createElement('div');rl.className='cell-role';rl.textContent=getCellRole(sq);cell.appendChild(rl);
+    const ob=document.createElement('div'); ob.className='cell-owned-bar'; ob.id=`ob${pos}`; cell.appendChild(ob);
+    const tk=document.createElement('div'); tk.className='cell-players'; tk.id=`tk${pos}`; cell.appendChild(tk);
+    board.appendChild(cell);
+  }
+  refreshTokens();
+}
+
+function refreshTokens(){
+  for(let pos=0;pos<24;pos++){
+    const tk=document.getElementById(`tk${pos}`);
+    const ob=document.getElementById(`ob${pos}`);
+    if(!tk) continue;
+    tk.innerHTML=G.players.filter(p=>p.pos===pos&&!p.bankrupt).map(p=>`<span class="cell-token" style="background:${p.color}" title="${p.name}">${p.emoji}</span>`).join('');
+    if(ob){
+      const sq=BOARD[pos];
+      const owned=(sq.type==='prop'&&sq.owner!==undefined);
+      ob.style.background=owned?G.players[sq.owner].color:'transparent';
+    }
+    // Pulse on active player's cell
+    const cell=document.getElementById(`c${pos}`);
+    if(cell) cell.classList.remove('cell-active-pulse');
+  }
+  // Add pulse to current player's cell
+  const cp=G.players[G.cur];
+  if(cp&&!cp.bankrupt){
+    const acell=document.getElementById(`c${cp.pos}`);
+    if(acell) acell.classList.add('cell-active-pulse');
+  }
+  updateCenter();
+}
+
+function updateCenter(){
+  const el=document.getElementById('cell-center');
+  if(!el) return;
+  el.innerHTML=`
+    <div class="ctr-deco" style="bottom:10%;left:10%">🌿</div>
+    <div class="ctr-deco" style="bottom:12%;right:8%">🐚</div>
+    <div class="ctr-deco" style="top:8%;left:15%">⭐</div>
+    <div class="ctr-deco" style="top:10%;right:12%">🫧</div>
+    <div class="ctr-fish" style="top:25%;">🐠</div>
+    <div class="ctr-fish" style="bottom:28%;animation-duration:15s;animation-delay:5s;">🐟</div>
+    ${Array.from({length:5},(_,i)=>`<div class="ctr-bubble" style="left:${15+i*16}%;bottom:8%;width:${8+i*2}px;height:${8+i*2}px;animation-duration:${3+i}s;animation-delay:${i*0.8}s;"></div>`).join('')}
+    <div class="center-logo">💧</div>
+    <div class="center-title">水資源大富翁</div>
+    <div class="center-round">第 ${G.round} / ${G.maxRounds} 回合</div>
+    <div class="center-scores">${G.players.map(p=>p.bankrupt?`${p.emoji} ${p.name}：<span style="color:#aaa">破產💔</span>`:
+      `${p.emoji} ${p.name}：<b>${p.money}</b>💧`).join('<br>')}</div>`;
+}
+
+function refreshPanel(){
+  document.getElementById('player-cards').innerHTML=G.players.map((p,i)=>`
+    <div class="player-card ${i===G.cur?'active':''} ${p.bankrupt?'bankrupt':''}" style="--pc:${p.color};--pb:${p.bg};border-left-color:${p.color}">
+      ${i===G.cur?'<span class="active-badge">回合中</span>':''}
+      <div class="p-r1">
+        <div class="p-avatar" style="background:${p.color}">${p.emoji}</div>
+        <div style="flex:1;min-width:0">
+          <div class="p-name" style="color:${p.color}">${p.name}</div>
+          <div class="p-money">${p.money} 💧水元</div>
+        </div>
+      </div>
+      <div class="p-props">${p.props.length?'🏘️ '+p.props.map(pp=>BOARD[pp].emoji).join(''):'尚無資產'}</div>
+      ${p.inJail?'<div class="p-status">🔒 乾旱危機區</div>':''}
+      ${p.skipNext&&!p.inJail?'<div class="p-status">⏭️ 下回合跳過</div>':''}
+    </div>`).join('');
+}
+function setRollBtn(){
+  const btn=document.getElementById('roll-btn');
+  btn.disabled=(G.phase!=='roll');
+  if(G.phase==='roll'){const p=G.players[G.cur];btn.textContent=`🎲 ${p.name} 擲骰子！`;}
+}
+function handleRoll(){
+  if(rolling||G.phase!=='roll') return;
+  const p=G.players[G.cur];
+  if(p.bankrupt){advanceTurn();return;}
+  if(p.skipNext){p.skipNext=false;log(`⏭️ ${p.emoji} ${p.name} 跳過這回合！`);speak(`${p.name}，跳過這回合！`);advanceTurn();return;}
+  rolling=true; document.getElementById('roll-btn').disabled=true; sfx('dice');
+  const d1=document.getElementById('die1'),d2=document.getElementById('die2');
+  d1.classList.add('rolling'); d2.classList.add('rolling');
+  let ticks=0;
+  const iv=setInterval(()=>{
+    d1.textContent=DICE_FACES[Math.floor(Math.random()*6)];
+    d2.textContent=DICE_FACES[Math.floor(Math.random()*6)];
+    if(++ticks>10){
+      clearInterval(iv); d1.classList.remove('rolling'); d2.classList.remove('rolling');
+      const r1=Math.floor(Math.random()*6)+1, r2=Math.floor(Math.random()*6)+1;
+      d1.textContent=DICE_FACES[r1-1]; d2.textContent=DICE_FACES[r2-1];
+      G.lastRoll=[r1,r2]; rolling=false;
+      speak(`擲出了${r1+r2}點！`);
+      if(p.inJail) handleJail(p,r1,r2); else doMove(p,r1+r2);
+    }
+  },72);
+}
+function doMove(p,steps){
+  const oldPos=p.pos; p.pos=(p.pos+steps)%24;
+  if(p.pos<oldPos||oldPos+steps>=24){
+    p.money+=200; sfx('pass'); floatText('+200 💧',p.color);
+    log(`🚀 ${p.emoji} ${p.name} 經過出發點，獲得 200 水元！（共 ${p.money} 水元）`);
+    speak('經過出發點，獲得兩百水元！');
+  }
+  const sq=BOARD[p.pos];
+  log(`🎲 ${p.emoji} ${p.name} 擲出 ${G.lastRoll[0]+G.lastRoll[1]}，移到「${sq.name.replace(/\n/g,'')}」`);
+  refreshTokens(); refreshPanel(); G.phase='waiting';
+  setTimeout(()=>land(p,p.pos),350);
+}
+function handleJail(p,r1,r2){
+  p.jailTurns++;
+  if(r1===r2){p.inJail=false;p.jailTurns=0;log(`🎉 ${p.emoji} ${p.name} 擲出雙數，解除乾旱危機！`);speak('太棒了！擲出雙數，解除乾旱危機！');doMove(p,r1+r2);return;}
+  if(p.jailTurns>=3){p.money-=50;p.inJail=false;p.jailTurns=0;floatText('-50 💧','#e53935');log(`💸 ${p.emoji} ${p.name} 困了3回合，強制繳費解除！`);speak('困了三回合，強制繳費！');doMove(p,r1+r2);return;}
+  G.phase='waiting';
+  document.getElementById('jail-title').textContent=`${p.emoji} ${p.name} 在乾旱危機區`;
+  document.getElementById('jail-desc').textContent=`未擲出雙數。已困住 ${p.jailTurns} 回合（最多3回合）。\n\n支付 50 水元可立刻離開！`;
+  const btns=document.getElementById('jail-btns'); btns.innerHTML='';
+  if(p.money>=50){const b=document.createElement('button');b.className='btn-warn';b.textContent='💰 支付 50 水元解除';
+    b.onclick=()=>{closeModal('mod-jail');p.money-=50;p.inJail=false;p.jailTurns=0;floatText('-50 💧','#e53935');log(`💰 ${p.emoji} ${p.name} 支付 50 水元解除！`);speak('支付五十水元，解除乾旱危機！');doMove(p,r1+r2);};btns.appendChild(b);}
+  const b2=document.createElement('button');b2.className='btn-skip';b2.textContent='⏳ 繼續等待';
+  b2.onclick=()=>{closeModal('mod-jail');log(`🔒 ${p.emoji} ${p.name} 繼續等待…（${p.jailTurns}/3）`);speak('繼續等待！');advanceTurn();};btns.appendChild(b2);
+  sfx('jail'); speak(`${p.name}在乾旱危機區！`); openModal('mod-jail');
+}
+function land(p,pos){
+  const sq=BOARD[pos]; speak(`停在「${sq.name.replace(/\n/g,'')}」！`);
+  switch(sq.type){
+    case 'start': log(`🚀 ${p.emoji} ${p.name} 停在出發點！`); advanceTurn(); break;
+    case 'prop':
+      if(sq.owner===undefined) offerBuy(p,pos);
+      else if(sq.owner===p.id){log(`🏠 ${p.emoji} ${p.name} 自己的地產，免費！`);advanceTurn();}
+      else{const own=G.players[sq.owner];const whole=BOARD.filter(s=>s.type==='prop'&&s.group===sq.group).every(s=>s.owner===own.id);payRent(p,own,whole?sq.rentD:sq.rent,sq);}
+      break;
+    case 'tax': doTax(p,sq); break;
+    case 'know': doKnow(p); break;
+    case 'crisis': doCrisis(p); break;
+    case 'jail': log(`👀 ${p.emoji} ${p.name} 路過乾旱危機區！`);advanceTurn(); break;
+    case 'free': log(`🏖️ ${p.emoji} ${p.name} 停在免費水源站，休息！`);advanceTurn(); break;
+    case 'goto_jail':
+      p.pos=6; p.inJail=true; p.jailTurns=0; sfx('jail'); flash('crisis');
+      log(`👮 ${p.emoji} ${p.name} 被送往乾旱危機區！`); speak(`${p.name}被送往乾旱危機區！`);
+      refreshTokens(); refreshPanel(); advanceTurn(); break;
+  }
+}
+function offerBuy(p,pos){
+  const sq=BOARD[pos];
+  if(p.money<sq.price){log(`💸 ${p.emoji} ${p.name} 水元不足，無法購買！`);speak('水元不足，無法購買。');advanceTurn();return;}
+  document.getElementById('buy-emoji').textContent=sq.emoji;
+  document.getElementById('buy-title').textContent=`購買「${sq.name.replace(/\n/g,'')}」？`;
+  document.getElementById('buy-desc').textContent=`售價：${sq.price} 水元\n基本地租：${sq.rent} ｜ 集滿同色：${sq.rentD} 水元\n\n${p.emoji} ${p.name} 現有 ${p.money} 水元`;
+  document.getElementById('buy-fact').textContent=`💡 水知識：${sq.fact}`;
+  document.getElementById('buy-yes-btn').onclick=()=>{closeModal('mod-buy');doBuy(p,pos);};
+  speak(`要購買「${sq.name.replace(/\n/g,'')}」嗎？`); openModal('mod-buy');
+}
+function doBuy(p,pos){
+  const sq=BOARD[pos]; p.money-=sq.price; sq.owner=p.id; p.props.push(pos);
+  sfx('buy'); flash('buy');
+  const cell=document.getElementById(`c${pos}`);
+  if(cell){const r=cell.getBoundingClientRect();fxBurst(r.left+r.width/2,r.top+r.height/2,sq.color,20);}
+  floatText('🏘️ +1地產',p.color);
+  log(`🏘️ ${p.emoji} ${p.name} 購買「${sq.name.replace(/\n/g,'')}」，花費 ${sq.price}（剩 ${p.money}）`);
+  speak(`太好了！${p.name}購買了「${sq.name.replace(/\n/g,'')}」！`);
+  refreshTokens(); refreshPanel(); advanceTurn();
+}
+function declineBuy(){closeModal('mod-buy');log(`🙅 ${G.players[G.cur].emoji} ${G.players[G.cur].name} 選擇不購買。`);speak('選擇略過。');advanceTurn();}
+function payRent(p,own,amount,sq){
+  const actual=Math.min(amount,p.money); p.money-=actual; own.money+=actual;
+  sfx('rent'); flash('crisis'); floatText(`-${actual} 💧`,'#e53935');
+  document.getElementById('rent-title').textContent='💸 繳納地租！';
+  document.getElementById('rent-desc').textContent=`${p.emoji} ${p.name} 停在 ${own.emoji} ${own.name} 的\n「${sq.name.replace(/\n/g,'')}」！\n\n需繳：${amount} 水元\n${p.emoji} 剩餘：${p.money} ｜ ${own.emoji} 獲得：${actual}`;
+  log(`💸 ${p.emoji} ${p.name} → ${own.emoji} ${own.name} 地租 ${actual} 水元！`);
+  speak(`${p.name}繳地租${actual}水元給${own.name}！`);
+  refreshPanel(); checkBankrupt(p); openModal('mod-rent');
+}
+function doTax(p,sq){
+  const actual=Math.min(sq.amount,p.money); p.money-=actual; flash('crisis'); floatText(`-${actual} 💧`,'#e53935');
+  document.getElementById('tax-title').textContent='💰 繳納水費';
+  document.getElementById('tax-desc').textContent=`${p.emoji} ${p.name} 需繳水費 ${sq.amount} 水元！\n剩餘：${p.money} 水元`;
+  log(`💰 ${p.emoji} ${p.name} 繳納水費 ${actual} 水元！`); speak(`${p.name}繳水費${actual}水元！`);
+  refreshPanel(); checkBankrupt(p); openModal('mod-tax');
+}
+function doKnow(p){
+  showQuiz(p,()=>{
+    if(!G.knowDeck.length) G.knowDeck=shuffle([...KNOW_CARDS]);
+    const c=G.knowDeck.pop(); sfx('card'); flash('know');
+    document.getElementById('card-emoji').textContent=c.e;
+    document.getElementById('card-title').textContent=`💡 水知識卡：${c.t}`;
+    document.getElementById('card-desc').textContent=c.d+'\n\n效果：'+c.fx;
+    document.getElementById('card-fact').textContent=`🔍 水知識：${c.fact}`;
+    if(c.act==='money'){p.money+=c.v;if(p.money<0)p.money=0;floatText(`${c.v>0?'+':''}${c.v} 💧`,c.v>0?'#43a047':'#e53935');
+      log(`💡 ${p.emoji} ${p.name} 抽到「${c.t}」，${c.v>0?'獲得':'損失'} ${Math.abs(c.v)} 水元！`);
+      speak(`抽到水知識卡「${c.t}」！`);
+    } else if(c.act==='move'){p.money+=c.v;if(p.money<0)p.money=0;p.pos=(p.pos+c.mv+24)%24;
+      floatText(`+${c.v} 💧前進${c.mv}格`,'#43a047');
+      log(`💡 ${p.emoji} ${p.name} 抽到「${c.t}」，獲得 ${c.v} 水元並前進 ${c.mv} 格！`);
+      speak(`抽到水知識卡「${c.t}」！獲得${c.v}水元並前進${c.mv}格！`); refreshTokens();}
+    refreshPanel(); openModal('mod-card');
+  });
+}
+function doCrisis(p){
+  if(!G.crisisDeck.length) G.crisisDeck=shuffle([...CRISIS_CARDS]);
+  const c=G.crisisDeck.pop(); sfx('crisis'); flash('crisis');
+  document.getElementById('card-emoji').textContent=c.e;
+  document.getElementById('card-title').textContent=`⚠️ 水危機卡：${c.t}`;
+  document.getElementById('card-desc').textContent=c.d+'\n\n效果：'+c.fx;
+  document.getElementById('card-fact').textContent=`📚 水知識：${c.fact}`;
+  if(c.act==='money'){p.money+=c.v;if(p.money<0)p.money=0;floatText(`${c.v} 💧`,'#e53935');
+    log(`⚠️ ${p.emoji} ${p.name} 抽到「${c.t}」，損失 ${Math.abs(c.v)} 水元！`);
+    speak(`水危機！${c.t}！損失${Math.abs(c.v)}水元！`);
+  } else if(c.act==='move'){p.money+=c.v;if(p.money<0)p.money=0;p.pos=(p.pos+c.mv+24)%24;if(p.pos<0)p.pos+=24;
+    floatText(`${c.v} 💧退後${Math.abs(c.mv)}格`,'#e53935');
+    log(`⚠️ ${p.emoji} ${p.name} 抽到「${c.t}」，損失 ${Math.abs(c.v)} 水元並退後 ${Math.abs(c.mv)} 格！`);
+    speak(`水危機！${c.t}！損失${Math.abs(c.v)}水元！`); refreshTokens();
+  } else if(c.act==='skip'){p.skipNext=true;
+    log(`⚠️ ${p.emoji} ${p.name} 抽到「${c.t}」，下回合跳過！`);
+    speak(`水危機！${c.t}！下回合必須跳過！`);}
+  refreshPanel(); checkBankrupt(p); openModal('mod-card');
+}
+function checkBankrupt(p){
+  if(p.bankrupt||p.money>0) return;
+  p.bankrupt=true; p.money=0;
+  p.props.forEach(pos=>{delete BOARD[pos].owner;}); p.props=[];
+  log(`💔 ${p.emoji} ${p.name} 水元耗盡，宣告破產！`); speak(`${p.name}破產了！`);
+  flash('crisis'); refreshTokens(); refreshPanel();
+  const alive=G.players.filter(x=>!x.bankrupt);
+  if(alive.length===1) setTimeout(()=>endGame(alive[0]),600);
+}
+function endGame(winner){
+  sfx('win'); fxConfetti();
+  speak(`遊戲結束！${winner.name}獲勝！恭喜恭喜！你是最優秀的水資源守護者！`,true);
+  const sorted=[...G.players].sort((a,b)=>b.money-a.money);
+  document.getElementById('win-winner').textContent=`${winner.emoji} ${winner.name} 獲勝！🎉`;
+  document.getElementById('win-scores').innerHTML=sorted.map((p,i)=>
+    `${['🥇','🥈','🥉','💧'][i]||'💧'} ${p.emoji} ${p.name}：<b>${p.money}</b> 水元，${p.props.length} 地產${p.bankrupt?' 💔':''}`
+  ).join('<br>');
+  document.getElementById('win-screen').style.display='flex';
+}
+function advanceTurn(){
+  const alive=G.players.filter(x=>!x.bankrupt);
+  if(alive.length<=1){if(alive.length===1)endGame(alive[0]);return;}
+  let next=(G.cur+1)%G.players.length;
+  while(G.players[next].bankrupt) next=(next+1)%G.players.length;
+  if(next<=G.cur){
+    G.round++;
+    if(G.round>G.maxRounds){const w=alive.reduce((a,b)=>a.money>b.money?a:b);endGame(w);return;}
+    log(`\n🔄 第 ${G.round} 回合開始！`,true); speak(`第${G.round}回合開始！`);
+  }
+  G.cur=next; G.phase='roll';
+  refreshPanel(); refreshTokens(); setRollBtn();
+  const cp=G.players[G.cur];
+  log(`▶️ 輪到 ${cp.emoji} ${cp.name}！`); speak(`輪到${cp.name}了！請擲骰子！`);
+}
+function closeAndNext(id){closeModal(id);advanceTurn();}
+function showInfo(pos){
+  const sq=BOARD[pos];
+  document.getElementById('info-emoji').textContent=sq.emoji;
+  document.getElementById('info-title').textContent=sq.name.replace(/\n/g,' ');
+  let desc='', fact='';
+  switch(sq.type){
+    case 'start':
+      desc='每次經過或停在此格，立即獲得 200 水元！\n\n🎯 遊戲小提示：盡量讓自己多繞圈，就能穩定增加收入！';
+      fact='📚 水循環知識：地球的水在海洋、大氣、陸地之間不斷循環。海洋蒸發→形成雲→降雨→流入河川→回到海洋，這個循環維持著地球所有生命的生存！';
+      break;
+    case 'prop':
+      {const own=sq.owner!==undefined?G.players[sq.owner]:null;
+      const grpName={A:'傳統水源設施',B:'科技造水設施',C:'水源調度設施',D:'節水行動設施'}[sq.group]||'水資源設施';
+      desc=`🏷 類型：${grpName}\n💵 售價：${sq.price} 水元\n💧 基本地租：${sq.rent} 水元\n💧💧 集滿同色翻倍：${sq.rentD} 水元`;
+      desc+=own?`\n\n🏠 目前所有者：${own.emoji} ${own.name}`:'\n\n（目前尚無人購買）';
+      fact=`💡 水資源介紹：${sq.fact}`;}
+      break;
+    case 'tax':
+      desc=`💰 停在此格需繳納 ${sq.amount} 水元水費。\n\n水費是我們使用水資源的費用，繳費後才能繼續下一輪！`;
+      fact='📚 台灣的自來水費相對低廉，平均每度（1,000公升）約 10～12 元台幣。適當反映水的真實價值，有助於提升節水意識，讓大家更珍惜每一滴水！';
+      break;
+    case 'know':
+      desc='🧠 停在此格先進行「水資源知識問答」！\n\n✅ 答對：立即獲得 +80 水元獎勵！\n📋 再抽一張水知識卡，通常還有更多獎勵！\n\n知識就是財富，多學習水資源知識對大家都有幫助！';
+      fact='📚 台灣的水資源非常多元：地表水（水庫、河川）、地下水、伏流水、海水淡化、再生水、雨水收集，每一種都有它的用途和特色，點擊 🌏 百科 按鈕深入了解！';
+      break;
+    case 'crisis':
+      desc='⚠️ 停在此格抽一張水危機卡！\n\n可能面臨的挑戰：\n• 損失水元（旱災、污染、設備故障）\n• 退後格子（洪水警報）\n• 跳過下回合（高溫缺水）\n\n要小心應對各種水資源危機！';
+      fact='📚 氣候變遷使水危機更頻繁！台灣同時面臨旱澇挑戰，既有颱風洪水，也有嚴重乾旱。多元化水源（海水淡化、再生水）和完善的防洪設施，是台灣應對水危機的重要策略！';
+      break;
+    case 'jail':
+      desc='🔒 乾旱危機區規則：\n\n路過此格完全沒事！\n若被關在這裡，解脫方法：\n🎲 擲出雙數（兩顆相同）→ 免費解除\n💰 支付 50 水元 → 立刻離開\n⏳ 被困滿 3 回合 → 強制繳費解除';
+      fact='📚 「乾旱危機區」象徵台灣面臨的嚴重旱災！2021年台灣發生56年來最嚴重乾旱，石門、曾文等多個水庫蓄水率跌破10%，多縣市分區輪流供水。台南海水淡化廠在此時發揮了最關鍵的備援作用！';
+      break;
+    case 'free':
+      desc='🏖️ 免費水源站！\n\n安心停在這裡喝免費的水、好好休息！\n不需要繳任何費用，是遊戲中最安全的格子之一。';
+      fact='📚 乾淨安全的飲用水是每個人最基本的人權！台灣自來水普及率超過 98%，自來水局每日嚴格監測水質，讓大家喝到安全放心的水。全球仍有 20 億人缺乏安全飲用水，我們要珍惜！';
+      break;
+    case 'goto_jail':
+      desc='👮 直接前往乾旱危機區！\n\n不幸被送到乾旱危機區，下回合需要：\n🎲 擲出雙數（兩顆相同）→ 免費解除\n💰 支付 50 水元 → 立刻離開\n⏳ 被困滿 3 回合 → 強制繳費解除';
+      fact='📚 嚴重旱災期間，政府可能宣布「限水令」！農業缺水導致糧食減產，工業缺水影響生產線，民生用水也可能輪流供應。這也是為什麼台灣大力推動海水淡化、再生水等多元備援水源，確保即使乾旱也有水可用！';
+      break;
+  }
+  document.getElementById('info-desc').textContent=desc;
+  const fe=document.getElementById('info-fact');
+  if(fact){fe.textContent=fact;fe.style.display='block';}else fe.style.display='none';
+  openModal('mod-info');
+}
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+function log(msg,sep=false){
+  const el=document.getElementById('action-log');
+  const d=document.createElement('div');
+  d.className='log-entry'+(sep?' log-sep':'');
+  d.textContent=msg; el.appendChild(d); el.scrollTop=el.scrollHeight;
+}
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+function restartGame(){
+  BOARD.forEach(s=>{delete s.owner;});
+  stopMusic();
+  if(window.speechSynthesis){window.speechSynthesis.cancel();}
+  narrQueue=[]; narrBusy=false;
+  document.getElementById('win-screen').style.display='none';
+  document.getElementById('game-screen').style.display='none';
+  document.getElementById('setup-screen').style.display='flex';
+  document.getElementById('action-log').innerHTML='';
+  musicEnabled=true; narrEnabled=true;
+  document.getElementById('btn-music').textContent='🎵 音樂';
+  document.getElementById('btn-music').classList.remove('off');
+  document.getElementById('btn-narr').textContent='📣 旁白';
+  document.getElementById('btn-narr').classList.remove('off');
+}
+if(window.speechSynthesis){
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.addEventListener('voiceschanged',()=>window.speechSynthesis.getVoices());
+}
+</script>
+</body>
+</html>
+              
